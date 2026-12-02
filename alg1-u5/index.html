@@ -382,7 +382,7 @@ function signIn(){
    <label for="ixl">Your IXL number</label><input class="ans" id="ixl" autocomplete="off" maxlength="12" style="text-transform:uppercase">
    <label for="ini">Your two initials</label><input class="ans" id="ini" autocomplete="off" maxlength="2" style="width:100px;text-transform:lowercase">
    <div class="row" style="margin-top:16px"><button class="btn" id="go">Start</button></div>
-   <div class="fb no" id="err"></div>
+   <div class="fb" id="err"></div>
    <div class="note">Use only your IXL number and your two initials. Do not type your name.</div></div>`;
   const go = () => { const ixl = $("#ixl").value.replace(/\s+/g, "").toUpperCase(), ini = $("#ini").value.trim().toLowerCase();
     if (!/^[A-Z0-9]{1,12}$/.test(ixl) || !/^[a-z]{2}$/.test(ini)) { const e = $("#err"); e.textContent = "Type your IXL number (letters and numbers only, like 7A) and exactly two initials."; e.className = "fb no"; return; }

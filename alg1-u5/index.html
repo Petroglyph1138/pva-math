@@ -50,6 +50,13 @@ input.ans.wide{width:320px}
 .streak{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--soft)}
 .streak i{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);display:inline-block}
 .streak i.on{background:var(--accent)}
+.lvl{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--accent)}
+.lvl i{width:10px;height:10px;border-radius:3px;border:1.5px solid var(--accent);display:inline-block}
+.lvl i.on{background:var(--ok);border-color:var(--ok)}
+.levels{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.levels button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:650;cursor:pointer;color:var(--ink)}
+.levels button.cur{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.levels button:disabled{opacity:.5;cursor:default}
 /* practice */
 .practice{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
 @media (max-width:860px){.practice{grid-template-columns:1fr}}
@@ -150,16 +157,21 @@ const SUP_INV = {"²":2,"³":3,"⁴":4};
 function sameLinear(src, m, b){ if (!/[a-z]/i.test(String(src).replace(/^.*=/, ""))) return false; return [0, 1, 2, 5, 10].every(n => near(evalExpr(src, n), m * n + b)); }
 function linText(m, b, v){ v = v || "n"; const mm = m === 1 ? "" : fmt(m); if (b === 0) return mm + v; return mm + v + (b > 0 ? " + " : " − ") + fmt(Math.abs(b)); }
 
-// ---------- the seven skills ----------
+// ---------- the seven skills, 3 levels each (Colin, 2026-12-02: same mastery rule at every level) ----------
 // Each make() returns {html, inputs:[{type:'num'|'expr', w}], check(vals) -> true/false, diag(vals) -> message, steps:[...]}
 // step: {sub, p (prompt html), type:'num'|'choice'|'expr', ans, choices, hint, show (html added after it is answered)}
+const LEVELS = 3;
 const SKILLS = [
- {id:"next", lesson:"1.1 Designing a Patio", title:"Find the next terms", desc:"Find the pattern's rule and the next two terms.", subs:["Find the rule", "Extend the pattern"], make(){
-   const geo = Math.random() < .3; let t = [];
-   if (!geo) { const a = ri(1, 12), d = ri(2, 9); for (let k = 0; k < 6; k++) t.push(a + d * k); return nextArith(t, d); }
-   const a = ri(1, 4), r = pick([2, 3]); for (let k = 0; k < 6; k++) t.push(a * Math.pow(r, k)); return nextGeo(t, r); }},
- {id:"far", lesson:"1.2 Lemonade, Anyone?", title:"Find a far term", desc:"Find the 10th (or later) term without listing them all.", subs:["Count the jumps", "Multiply and add"], make(){
-   const a = ri(2, 12), d = ri(2, 9), n = ri(8, 15), t = [a, a + d, a + 2 * d], ans = a + d * (n - 1), k = n - 1;
+ {id:"next", lesson:"1.1 Designing a Patio", title:"Find the next terms", desc:"Find the pattern's rule and the next two terms.", subs:["Find the rule", "Extend the pattern"], make(L){
+   const kind = L === 1 ? "up" : L === 2 ? pick(["up", "down"]) : pick(["up", "down", "geo"]);
+   const t = [];
+   if (kind === "geo") { const r = pick([2, 3]), a = r === 3 ? ri(1, 3) : ri(1, 5); for (let k = 0; k < 6; k++) t.push(a * Math.pow(r, k)); return nextGeo(t, r); }
+   if (kind === "down") { const d = ri(2, 9), a = d * 5 + ri(5, 40); for (let k = 0; k < 6; k++) t.push(a - d * k); return nextArith(t, -d); }
+   const a = L === 1 ? ri(1, 12) : ri(10, 60), d = L === 1 ? ri(2, 9) : ri(6, 15); for (let k = 0; k < 6; k++) t.push(a + d * k); return nextArith(t, d); }},
+ {id:"far", lesson:"1.2 Lemonade, Anyone?", title:"Find a far term", desc:"Find the 10th (or later) term without listing them all.", subs:["Count the jumps", "Multiply and add"], make(L){
+   if (L === 3 && Math.random() < .5) return farDown();
+   const a = L === 1 ? ri(2, 12) : ri(2, 20), d = L === 1 ? ri(2, 6) : L === 2 ? ri(2, 12) : ri(2, 9), n = L === 1 ? ri(8, 12) : L === 2 ? ri(12, 25) : ri(26, 50);
+   const t = [a, a + d, a + 2 * d], ans = a + d * (n - 1), k = n - 1;
    return {html:`<div class="qtext">The pattern starts like this:</div><div class="seq">${t.map(x => `<span>${x}</span>`).join("")}<span class="q">…</span></div><div class="qtext">What is the <b>${nth(n)} term</b>?</div>`,
      inputs:[{type:"num"}], check:v => near(v[0], ans), answer:fmt(ans),
      diag(v){ const x = v[0]; if (near(x, a + d * n)) return `You took ${n} jumps. From the 1st term to the ${nth(n)} term is only ${n} − 1 = ${k} jumps.`; if (near(x, d * k)) return `You found the jumps, but you forgot to start at ${a}.`; if (near(x, d * n)) return `Two things: from term 1 to term ${n} is ${k} jumps, and you start at ${a}.`; return ""; },
@@ -168,12 +180,13 @@ const SKILLS = [
       {sub:0, p:`How many jumps are there from the 1st term to the ${nth(n)} term?`, type:"num", ans:k, hint:`From term 1 to term 3 is 2 jumps. From term 1 to term ${n} is ${n} − 1 jumps.`, g2:`Look at the terms shown: from the 1st term to the 2nd is 1 jump, and to the 3rd is 2 jumps. The jumps are always one less than the term number. What is ${n} − 1?`},
       {sub:1, p:`Multiply the jumps by the growth: ${k} · ${d} = ?`, type:"num", ans:k * d, hint:`${k} groups of ${d}.`, show:dorito([`${a} + ${d} · ${k}`, `${a} + ${k * d}`])},
       {sub:1, p:`Add the starting term: ${a} + ${k * d} = ?`, type:"num", ans:ans, hint:`Start at ${a} and add ${k * d}.`, show:dorito([`${a} + ${d} · ${k}`, `${a} + ${k * d}`, `${ans}`])}]}; }},
- {id:"ops", lesson:"1.2 Lemonade, Anyone?", title:"Powers and order of operations", desc:"Evaluate expressions with powers, step by step.", subs:["What comes first", "Compute each step"], make(){ return opsProblem(); }},
- {id:"write", lesson:"1.3 Dinner with the Stars", title:"Write an expression", desc:"Turn a situation into an expression like 0.50n + 15.", subs:["Start amount and rate", "Build the expression"], make(){ return writeProblem(); }},
- {id:"eval", lesson:"1.3 Dinner with the Stars", title:"Evaluate an expression", desc:"Put in a number for the variable and work it out.", subs:["Substitute", "Compute"], make(){ return evalProblem(); }},
- {id:"rule", lesson:"1.3 Dinner with the Stars", title:"Find the nᵗʰ term rule", desc:"Write a rule like 7n − 3 for a pattern.", subs:["Find the difference", "Adjust", "Write the rule"], make(){ return ruleProblem(); }},
- {id:"hand", lesson:"1.4 Working for the CIA", title:"Handshakes", desc:"Count handshakes without counting any twice.", subs:["Count new handshakes", "Add them up"], make(){ return handProblem(); }},
+ {id:"ops", lesson:"1.2 Lemonade, Anyone?", title:"Powers and order of operations", desc:"Evaluate expressions with powers, step by step.", subs:["What comes first", "Compute each step"], make(L){ return opsProblem(L); }},
+ {id:"write", lesson:"1.3 Dinner with the Stars", title:"Write an expression", desc:"Turn a situation into an expression like 0.50n + 15.", subs:["Start amount and rate", "Build the expression"], make(L){ return L === 3 && Math.random() < .5 ? writeDown() : writeProblem(L); }},
+ {id:"eval", lesson:"1.3 Dinner with the Stars", title:"Evaluate an expression", desc:"Put in a number for the variable and work it out.", subs:["Substitute", "Compute"], make(L){ return evalProblem(L); }},
+ {id:"rule", lesson:"1.3 Dinner with the Stars", title:"Find the nᵗʰ term rule", desc:"Write a rule like 7n − 3 for a pattern.", subs:["Find the difference", "Adjust", "Write the rule"], make(L){ return ruleProblem(L); }},
+ {id:"hand", lesson:"1.4 Working for the CIA", title:"Handshakes", desc:"Count handshakes without counting any twice.", subs:["Count new handshakes", "Add them up"], make(L){ return handProblem(L); }},
 ];
+
 
 // 2nd guiding question (Colin, 2026-11-28): a smaller question, asked after the hint and before the answer is shown
 function guide2(st){
@@ -214,16 +227,18 @@ function dorito(lines){
     g += `<line x1="${xa1}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#C2540E" stroke-width="1.6"/><line x1="${xa2}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#C2540E" stroke-width="1.6"/>`; }
   return `<div class="dorito"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(L.join(", then "))}">${g}</svg></div>`; }
 
+
 function nextArith(t, d){
-  const shown = t.slice(0, 4), a5 = t[4], a6 = t[5];
+  const shown = t.slice(0, 4), a5 = t[4], a6 = t[5], up = d > 0, D = Math.abs(d), op = up ? "+" : "−", verb = up ? "add" : "subtract";
   return {html:`<div class="qtext">Find the next two terms.</div><div class="seq">${shown.map(x => `<span>${x}</span>`).join("")}<span class="q">?</span><span class="q">?</span></div>`,
     inputs:[{type:"num"}, {type:"num"}], check:v => near(v[0], a5) && near(v[1], a6), answer:`${a5}, ${a6}`,
-    diag(v){ if (near(v[0], a5) && !near(v[1], a6)) return `Your first term is right. For the second, add ${d} again.`; if (near(v[0], shown[3] + 1)) return `It looks like you counted up by 1. Find how much the terms really grow each time.`; return ""; },
+    diag(v){ if (near(v[0], a5) && !near(v[1], a6)) return `Your first term is right. For the second, ${verb} ${D} again.`; if (near(v[0], shown[3] + 1)) return `It looks like you counted up by 1. Find how much the terms really change each time.`; if (!up && near(v[0], shown[3] + D)) return `These terms go down, so subtract ${D} each time.`; return ""; },
     steps:[
-     {sub:0, p:`How much do you add to ${t[0]} to get ${t[1]}?`, type:"num", ans:d, hint:`Subtract: ${t[1]} − ${t[0]}.`, g2:`${t[0]} + ? = ${t[1]}. Count up from ${t[0]} to ${t[1]} on your fingers.`},
-     {sub:0, p:`Does it work every time? ${t[1]} + ${d} = ?`, type:"num", ans:t[2], hint:`Add ${d} to ${t[1]}.`, show:`<div class="r">Yes: ${t[1]} + ${d} = ${t[2]}. The rule is: start at ${t[0]}, add ${d}.</div>`},
-     {sub:1, p:`The last term shown is ${t[3]}. ${t[3]} + ${d} = ?`, type:"num", ans:a5, hint:`Add ${d} to ${t[3]}.`},
-     {sub:1, p:`Now the next one: ${a5} + ${d} = ?`, type:"num", ans:a6, hint:`Add ${d} to ${a5}.`}]};
+     up ? {sub:0, p:`How much do you add to ${t[0]} to get ${t[1]}?`, type:"num", ans:D, hint:`Subtract: ${t[1]} − ${t[0]}.`, g2:`${t[0]} + ? = ${t[1]}. Count up from ${t[0]} to ${t[1]} on your fingers.`}
+        : {sub:0, p:`The terms go down. How much do you subtract from ${t[0]} to get ${t[1]}?`, type:"num", ans:D, hint:`Subtract: ${t[0]} − ${t[1]}.`, g2:`${t[1]} + ? = ${t[0]}. Count up from ${t[1]} to ${t[0]}.`},
+     {sub:0, p:`Does it work every time? ${t[1]} ${op} ${D} = ?`, type:"num", ans:t[2], hint:`${up ? "Add" : "Subtract"} ${D} ${up ? "to" : "from"} ${t[1]}.`, show:`<div class="r">Yes: ${t[1]} ${op} ${D} = ${t[2]}. The rule is: start at ${t[0]}, ${verb} ${D}.</div>`},
+     {sub:1, p:`The last term shown is ${t[3]}. ${t[3]} ${op} ${D} = ?`, type:"num", ans:a5, hint:`${up ? "Add" : "Subtract"} ${D} ${up ? "to" : "from"} ${t[3]}.`},
+     {sub:1, p:`Now the next one: ${a5} ${op} ${D} = ?`, type:"num", ans:a6, hint:`${up ? "Add" : "Subtract"} ${D} ${up ? "to" : "from"} ${a5}.`}]};
 }
 function nextGeo(t, r){
   const shown = t.slice(0, 4), a5 = t[4], a6 = t[5];
@@ -236,30 +251,45 @@ function nextGeo(t, r){
      {sub:1, p:`The last term shown is ${t[3]}. ${t[3]} · ${r} = ?`, type:"num", ans:a5, hint:`Multiply ${t[3]} by ${r}.`},
      {sub:1, p:`Now the next one: ${a5} · ${r} = ?`, type:"num", ans:a6, hint:`Multiply ${a5} by ${r}.`}]};
 }
+function farDown(){
+  const d = ri(2, 6), n = ri(8, 15), k = n - 1, a = d * k + ri(3, 30), t = [a, a - d, a - 2 * d], ans = a - d * k;
+  return {html:`<div class="qtext">The pattern starts like this:</div><div class="seq">${t.map(x => `<span>${x}</span>`).join("")}<span class="q">…</span></div><div class="qtext">What is the <b>${nth(n)} term</b>?</div>`,
+    inputs:[{type:"num"}], check:v => near(v[0], ans), answer:fmt(ans),
+    diag(v){ const x = v[0]; if (near(x, a - d * n)) return `You took ${n} jumps. From the 1st term to the ${nth(n)} term is only ${n} − 1 = ${k} jumps.`; if (near(x, a + d * k)) return `These terms go down, so subtract the jumps from ${a}.`; if (near(x, d * k)) return `You found the jumps. Now take them away from the start, ${a}.`; return ""; },
+    steps:[
+     {sub:0, p:`The terms go down. How much do they go down each time? (${t[0]} − ${t[1]})`, type:"num", ans:d, hint:`Subtract: ${t[0]} − ${t[1]}.`},
+     {sub:0, p:`How many jumps are there from the 1st term to the ${nth(n)} term?`, type:"num", ans:k, hint:`From term 1 to term ${n} is ${n} − 1 jumps.`, g2:`From the 1st term to the 2nd is 1 jump, and to the 3rd is 2 jumps. The jumps are always one less than the term number. What is ${n} − 1?`},
+     {sub:1, p:`Multiply the jumps by how much it drops: ${k} · ${d} = ?`, type:"num", ans:k * d, hint:`${k} groups of ${d}.`, show:dorito([`${a} − ${d} · ${k}`, `${a} − ${k * d}`])},
+     {sub:1, p:`Take that away from the starting term: ${a} − ${k * d} = ?`, type:"num", ans:ans, hint:`Start at ${a} and go down ${k * d}.`, show:dorito([`${a} − ${d} · ${k}`, `${a} − ${k * d}`, `${ans}`])}]};
+}
 
-function opsProblem(){
-  const kind = pick(["addPow", "parPow", "mulPowSub", "divMul", "subMul"]);
+function opsProblem(L){
+  const kind = pick(L === 1 ? ["subMul", "divMul", "addMul"] : L === 2 ? ["addPow", "mulPowSub"] : ["parPow", "parPowSub"]);
   let text, ans, steps, diag;
   const S = (sub, p, type, a, extra) => Object.assign({sub, p, type, ans:a}, extra || {});
+  const G_POW = `PEMDAS: Parentheses, Exponents, Multiply and Divide, Add and Subtract. Do you see a small raised number (an exponent)? That part comes first.`;
   if (kind === "addPow") { const a = ri(1, 12), b = ri(2, 6), c = ri(2, 4), k = c === 4 ? 2 : pick([2, 3]), pw = Math.pow(c, k), m = b * pw; ans = a + m;
     text = `${a} + ${b} · ${c}${sup(k)}`;
-    steps = [S(0, `What do you do first?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers come before multiplying and adding.`, g2:`PEMDAS: Parentheses, Exponents, Multiply and Divide, Add and Subtract. Do you see a small raised number (an exponent)? That part comes first.`}),
+    steps = [S(0, `What do you do first?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers come before multiplying and adding.`, g2:G_POW}),
       S(1, `${c}${sup(k)} = ?`, "num", pw, {hint:`${c}${sup(k)} means ${Array(k).fill(c).join(" · ")}.`, show:dorito([text, `${a} + ${b} · ${pw}`])}),
       S(0, `What comes next?`, "choice", `Multiply ${b} · ${pw}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${pw}`]), hint:`Multiply before you add.`, g2:`In PEMDAS, which letter comes first: M (multiply) or A (add)?`}),
       S(1, `${b} · ${pw} = ?`, "num", m, {hint:`${b} groups of ${pw}.`, show:dorito([text, `${a} + ${b} · ${pw}`, `${a} + ${m}`])}),
       S(1, `${a} + ${m} = ?`, "num", ans, {show:dorito([text, `${a} + ${b} · ${pw}`, `${a} + ${m}`, `${ans}`])})];
     diag = x => near(x, (a + b) * pw) ? `You added ${a} + ${b} first. Powers first, then multiply, then add.` : near(x, a + b * c * k) ? `${c}${sup(k)} means ${Array(k).fill(c).join(" · ")}, not ${c} · ${k}.` : near(x, Math.pow(a + b * c, k)) ? `The power belongs only to the ${c}.` : ""; }
-  if (kind === "parPow") { const a = ri(1, 9), b = ri(1, 6), c = ri(2, 4), k = 2, pw = c * c, s = a + b; ans = s * pw;
-    text = `(${a} + ${b}) · ${c}${sup(k)}`;
+  if (kind === "parPow" || kind === "parPowSub") { const a = ri(1, 9), b = ri(1, 6), c = ri(2, 4), k = 2, pw = c * c, s = a + b, m = s * pw, e = kind === "parPowSub" ? ri(1, Math.min(20, m - 1)) : 0; ans = m - e;
+    const tail = e ? ` − ${e}` : "";
+    text = `(${a} + ${b}) · ${c}${sup(k)}${tail}`;
+    const l2 = `${s} · ${c}${sup(k)}${tail}`, l3 = `${s} · ${pw}${tail}`;
     steps = [S(0, `What do you do first?`, "choice", `Add inside the parentheses`, {choices:shuffle([`Add inside the parentheses`, `Find the power ${c}${sup(k)}`, `Multiply ${b} · ${c}`]), hint:`Parentheses come first.`, g2:`P is the first letter of PEMDAS. Do you see ( )? Do what is inside them first.`}),
-      S(1, `${a} + ${b} = ?`, "num", s, {show:dorito([text, `${s} · ${c}${sup(k)}`])}),
+      S(1, `${a} + ${b} = ?`, "num", s, {show:dorito([text, l2])}),
       S(0, `What comes next?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Multiply ${s} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers before multiplying.`, g2:`In PEMDAS, which comes first: E (exponents, the small raised number) or M (multiply)?`}),
-      S(1, `${c}${sup(k)} = ?`, "num", pw, {hint:`${c} · ${c}`, show:dorito([text, `${s} · ${c}${sup(k)}`, `${s} · ${pw}`])}),
-      S(1, `${s} · ${pw} = ?`, "num", ans, {show:dorito([text, `${s} · ${c}${sup(k)}`, `${s} · ${pw}`, `${ans}`])})];
-    diag = x => near(x, a + b * pw) ? `Do the parentheses first: ${a} + ${b} = ${s}.` : near(x, Math.pow(s * c, 2)) ? `The power belongs only to the ${c}.` : ""; }
+      S(1, `${c}${sup(k)} = ?`, "num", pw, {hint:`${c} · ${c}`, show:dorito([text, l2, l3])}),
+      S(1, `${s} · ${pw} = ?`, "num", m, {show:dorito(e ? [text, l2, l3, `${m} − ${e}`] : [text, l2, l3, `${ans}`])})];
+    if (e) steps.push(S(1, `${m} − ${e} = ?`, "num", ans, {show:dorito([text, l2, l3, `${m} − ${e}`, `${ans}`])}));
+    diag = x => near(x, a + b * pw - e) ? `Do the parentheses first: ${a} + ${b} = ${s}.` : near(x, Math.pow(s * c, 2) - e) ? `The power belongs only to the ${c}.` : (e && near(x, s * (pw - e))) ? `Multiply ${s} · ${pw} before you subtract ${e}.` : ""; }
   if (kind === "mulPowSub") { const a = ri(2, 5), b = ri(2, 4), k = 2, pw = b * b, m = a * pw, c = ri(1, m - 1); ans = m - c;
     text = `${a} · ${b}${sup(k)} − ${c}`;
-    steps = [S(0, `What do you do first?`, "choice", `Find the power ${b}${sup(k)}`, {choices:shuffle([`Multiply ${a} · ${b}`, `Find the power ${b}${sup(k)}`, `Subtract ${b} − ${c}`]), hint:`Powers come first.`, g2:`PEMDAS: Parentheses, Exponents, Multiply and Divide, Add and Subtract. Do you see a small raised number (an exponent)? That part comes first.`}),
+    steps = [S(0, `What do you do first?`, "choice", `Find the power ${b}${sup(k)}`, {choices:shuffle([`Multiply ${a} · ${b}`, `Find the power ${b}${sup(k)}`, `Subtract ${b} − ${c}`]), hint:`Powers come first.`, g2:G_POW}),
       S(1, `${b}${sup(k)} = ?`, "num", pw, {hint:`${b} · ${b}`, show:dorito([text, `${a} · ${pw} − ${c}`])}),
       S(1, `${a} · ${pw} = ?`, "num", m, {show:dorito([text, `${a} · ${pw} − ${c}`, `${m} − ${c}`])}),
       S(1, `${m} − ${c} = ?`, "num", ans, {show:dorito([text, `${a} · ${pw} − ${c}`, `${m} − ${c}`, `${ans}`])})];
@@ -276,21 +306,32 @@ function opsProblem(){
       S(1, `${b} · ${c} = ?`, "num", m, {show:dorito([text, `${a} − ${m}`])}),
       S(1, `${a} − ${m} = ?`, "num", ans, {show:dorito([text, `${a} − ${m}`, `${ans}`])})];
     diag = x => near(x, (a - b) * c) ? `You subtracted first. Multiply ${b} · ${c} first, then subtract.` : ""; }
+  if (kind === "addMul") { const a = ri(2, 15), b = ri(2, 6), c = ri(2, 6), m = b * c; ans = a + m;
+    text = `${a} + ${b} · ${c}`;
+    steps = [S(0, `What do you do first?`, "choice", `Multiply ${b} · ${c}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`]), hint:`Multiply before you add.`, g2:`In PEMDAS, which letter comes first: M (multiply) or A (add)?`}),
+      S(1, `${b} · ${c} = ?`, "num", m, {show:dorito([text, `${a} + ${m}`])}),
+      S(1, `${a} + ${m} = ?`, "num", ans, {show:dorito([text, `${a} + ${m}`, `${ans}`])})];
+    diag = x => near(x, (a + b) * c) ? `You added first. Multiply ${b} · ${c} first, then add.` : ""; }
   return {html:`<div class="qtext">Evaluate. Follow the order of operations.</div><div class="expr">${text}</div>`, inputs:[{type:"num"}],
     check:v => near(v[0], ans), answer:fmt(ans), diag:v => diag(v[0]), steps};
 }
 
-const WRITE_CTX = [
-  {intro:"A school carnival prints programs.", fixedWord:"design fee", item:"program", items:"programs", rates:[0.5, 0.25, 0.75, 1]},
+const WRITE_CTX = {
+ whole:[
   {intro:"A class rents a booth at the fair.", fixedWord:"setup fee", item:"hour", items:"hours", rates:[5, 8, 10, 12]},
   {intro:"A shop prints team T-shirts.", fixedWord:"one-time screen fee", item:"shirt", items:"shirts", rates:[6, 7, 8, 9]},
   {intro:"A bowling alley charges for a party.", fixedWord:"room fee", item:"guest", items:"guests", rates:[4, 5, 6, 7]},
-  {intro:"A gym has a membership plan.", fixedWord:"sign-up fee", item:"month", items:"months", rates:[15, 20, 25, 30]},
-];
-function writeProblem(){
-  const c = pick(WRITE_CTX), m = pick(c.rates), b = pick([5, 10, 12, 15, 20, 25, 30, 40, 50]);
-  const good = linText(m, b), swap = linText(b, m), noB = linText(m, 0), sum = fmt(m + b) + "n";
-  return {html:`<div class="qtext">${c.intro} There is a ${money(b)} ${c.fixedWord}, plus ${money(m)} for each ${c.item}.<br>Write an expression for the total cost for <b>n</b> ${c.items}.</div>`,
+  {intro:"A gym has a membership plan.", fixedWord:"sign-up fee", item:"month", items:"months", rates:[15, 20, 25, 30]}],
+ cents:[
+  {intro:"A school carnival prints programs.", fixedWord:"design fee", item:"program", items:"programs", rates:[0.25, 0.5, 0.75]},
+  {intro:"A photo booth is rented for a dance.", fixedWord:"rental fee", item:"print", items:"prints", rates:[0.25, 0.5, 0.75]},
+  {intro:"A taxi takes you across town.", fixedWord:"pickup fee", item:"mile", items:"miles", rates:[1.25, 1.5, 2.5]},
+  {intro:"A copy shop makes flyers for a club.", fixedWord:"setup fee", item:"flyer", items:"flyers", rates:[0.25, 0.5, 0.75]}]};
+function writeProblem(L){
+  const c = pick(L === 1 ? WRITE_CTX.whole : L === 2 ? WRITE_CTX.cents : WRITE_CTX.whole.concat(WRITE_CTX.cents)), m = pick(c.rates), b = pick([5, 10, 12, 15, 20, 25, 30, 40, 50].filter(x => x !== m));
+  const good = linText(m, b), swap = linText(b, m), sum = fmt(m + b) + "n";
+  const sentence = L === 3 ? `It costs ${money(m)} for each ${c.item}, plus a one-time ${money(b)} ${c.fixedWord.replace("one-time ", "")}.` : `There is a ${money(b)} ${c.fixedWord}, plus ${money(m)} for each ${c.item}.`;
+  return {html:`<div class="qtext">${c.intro} ${sentence}<br>Write an expression for the total cost for <b>n</b> ${c.items}.</div>`,
     inputs:[{type:"expr", w:"wide", ph:"for example 3n + 10"}], check:v => sameLinear(v[0], m, b), answer:good,
     diag(v){ const s = v[0]; if (sameLinear(s, b, m)) return `You switched them. The ${money(m)} goes with n because it is paid for each ${c.item}; the ${money(b)} is paid once.`; if (sameLinear(s, m, 0)) return `You left out the one-time ${money(b)} ${c.fixedWord}.`; if (sameLinear(s, m + b, 0)) return `Only the ${money(m)} is paid for each ${c.item}. The ${money(b)} is added once.`; if (!/[a-z]/i.test(s)) return `Your answer needs the variable n, the number of ${c.items}.`; return ""; },
     steps:[
@@ -298,12 +339,28 @@ function writeProblem(){
      {sub:0, p:`What is the rate of change, the cost for each ${c.item}? This is <b>m</b>, the coefficient.`, type:"num", ans:m, hint:`Look for "for each ${c.item}".`, g2:`If you add one more ${c.item}, how much more do you pay? That amount is m.`, show:boxes(["y", "total cost"], ["m", money(m)], ["n", c.items], ["b", money(b)])},
      {sub:1, p:`Put it together like y = m · n + b. Which expression is right?`, type:"choice", ans:good, choices:shuffle([good, swap, sum]), hint:`The rate (${fmt(m)}) goes with n; the beginning amount (${b}) is added.`, g2:`Find the choice where ${fmt(m)} is right next to n (that means ${fmt(m)} · n) and ${b} is added on by itself.`}]};
 }
+const DOWN_CTX = [
+  {intro:"A gift card starts with", item:"visit", items:"visits", verb:"Each visit uses", what:"money left on the card", rates:[2, 3, 4, 5, 6]},
+  {intro:"A bus pass starts with", item:"ride", items:"rides", verb:"Each ride costs", what:"money left on the pass", rates:[1.5, 2, 2.5, 3]},
+  {intro:"A lunch account starts with", item:"lunch", items:"lunches", verb:"Each lunch costs", what:"money left in the account", rates:[2.5, 3, 3.5, 4]}];
+function writeDown(){
+  const c = pick(DOWN_CTX), m = pick(c.rates), b = pick([40, 50, 60, 75, 100]);
+  const good = `${b} − ${fmt(m)}n`, wrong1 = `${fmt(m)}n − ${b}`, wrong2 = `${b} + ${fmt(m)}n`;
+  return {html:`<div class="qtext">${c.intro} ${money(b)}. ${c.verb} ${money(m)}.<br>Write an expression for the ${c.what} after <b>n</b> ${c.items}.</div>`,
+    inputs:[{type:"expr", w:"wide", ph:"for example 30 − 2n"}], check:v => sameLinear(v[0], -m, b), answer:good,
+    diag(v){ const s = v[0]; if (sameLinear(s, m, b)) return `The amount goes down with each ${c.item}, so subtract: ${b} − ${fmt(m)}n.`; if (sameLinear(s, m, -b)) return `Start with the ${money(b)} and take away ${money(m)} for each ${c.item}.`; if (sameLinear(s, -b, m)) return `You switched them. ${money(b)} is the start; ${money(m)} is taken for each ${c.item}.`; if (!/[a-z]/i.test(s)) return `Your answer needs the variable n, the number of ${c.items}.`; return ""; },
+    steps:[
+     {sub:0, p:`What is the beginning amount? This is <b>b</b>.`, type:"num", ans:b, hint:`What does it start with?`, g2:`Two dollar amounts are in the problem: ${money(b)} and ${money(m)}. Which one is there before any ${c.items}?`, show:boxes(["y", c.what], ["m", "?"], ["n", c.items], ["b", money(b)])},
+     {sub:0, p:`How much does it change for each ${c.item}?`, type:"num", ans:m, hint:`Look for "each ${c.item}".`, g2:`After one ${c.item}, how many dollars are gone?`},
+     {sub:1, p:`With each ${c.item}, does the amount go up or down?`, type:"choice", ans:"down", choices:["up", "down"], hint:`Money is used up.`, g2:`After a ${c.item}, is there more money or less money?`, show:boxes(["y", c.what], ["m", "−" + money(m)], ["n", c.items], ["b", money(b)])},
+     {sub:1, p:`So the expression is:`, type:"choice", ans:good, choices:shuffle([good, wrong1, wrong2]), hint:`Start with ${b} and take away ${fmt(m)} for each ${c.item}.`, g2:`Find the choice that starts with ${b} and then subtracts ${fmt(m)}n.`}]};
+}
 function boxes(...b){ return `<div class="boxes">${b.map(([k, v]) => `<div><b>${k}</b><small>${esc(v)}</small></div>`).join("")}</div>`; }
 
-function evalProblem(){
-  const v = pick(["n", "d", "c", "m", "b"]), kind = pick(["lin", "lin", "linSub", "minus", "div"]);
+function evalProblem(L){
+  const v = pick(["n", "d", "c", "m", "b"]), kind = L === 1 ? "lin" : L === 2 ? pick(["linSub", "minus", "div"]) : pick(["par", "pow"]);
   let text, ans, steps, diag;
-  if (kind === "lin" || kind === "linSub") { const m = pick([2, 3, 4, 5, 6, 7, 8, 9, 10]), val = ri(2, 12), b = ri(1, 30), prod = m * val, sub = kind === "linSub" && prod > b;
+  if (kind === "lin" || kind === "linSub") { const m = L === 1 ? ri(2, 6) : pick([3, 4, 5, 6, 7, 8, 9]), val = L === 1 ? ri(2, 10) : ri(3, 12), prod = m * val, b = kind === "linSub" ? ri(1, prod - 1) : ri(1, 20), sub = kind === "linSub";
     ans = sub ? prod - b : prod + b; const op = sub ? "−" : "+";
     text = `${m}${v} ${op} ${b}`;
     steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · ${val} ${op} ${b}`, choices:shuffle([`${m} · ${val} ${op} ${b}`, `${m}${val} ${op} ${b}`, `${m} + ${val} ${op} ${b}`]), hint:`${m}${v} means ${m} · ${v}.`, g2:`A number right next to a letter means multiply. Which choice has a times dot (·) between ${m} and ${val}?`, show:dorito([`${m} · ${val} ${op} ${b}`])},
@@ -316,48 +373,73 @@ function evalProblem(){
     steps = [{sub:0, p:`Put ${val} in for ${v}. What do you get?`, type:"choice", ans:`${val} − ${b}`, choices:shuffle([`${val} − ${b}`, `${b} − ${val}`, `${val}${b}`]), hint:`Swap ${v} for ${val} and keep everything else the same.`, g2:`In ${v} − ${b}, the letter comes first. So ${val} must come first, then − ${b}. Which choice is that?`},
       {sub:1, p:`${val} − ${b} = ?`, type:"num", ans:ans}];
     return wrapEval(text, v, val, ans, steps, x => near(x, b - val) ? `Keep the order: ${val} − ${b}.` : ""); }
-  const k = pick([2, 3, 4, 5]), val = k * ri(2, 12); ans = val / k; text = `${v} ÷ ${k}`;
-  steps = [{sub:0, p:`Put ${val} in for ${v}. What do you get?`, type:"choice", ans:`${val} ÷ ${k}`, choices:shuffle([`${val} ÷ ${k}`, `${k} ÷ ${val}`, `${val} · ${k}`]), hint:`Swap ${v} for ${val} and keep the ÷ sign.`, g2:`In ${v} ÷ ${k}, the letter comes first and the sign is ÷. Which choice keeps both?`},
-    {sub:1, p:`${val} ÷ ${k} = ?`, type:"num", ans:ans}];
-  return wrapEval(text, v, val, ans, steps, x => near(x, val * k) ? `÷ means divide, not multiply.` : "");
+  if (kind === "div") { const k = pick([2, 3, 4, 5]), val = k * ri(2, 12); ans = val / k; text = `${v} ÷ ${k}`;
+    steps = [{sub:0, p:`Put ${val} in for ${v}. What do you get?`, type:"choice", ans:`${val} ÷ ${k}`, choices:shuffle([`${val} ÷ ${k}`, `${k} ÷ ${val}`, `${val} · ${k}`]), hint:`Swap ${v} for ${val} and keep the ÷ sign.`, g2:`In ${v} ÷ ${k}, the letter comes first and the sign is ÷. Which choice keeps both?`},
+      {sub:1, p:`${val} ÷ ${k} = ?`, type:"num", ans:ans}];
+    return wrapEval(text, v, val, ans, steps, x => near(x, val * k) ? `÷ means divide, not multiply.` : ""); }
+  if (kind === "par") { const m = ri(2, 6), val = ri(2, 10), b = ri(1, 9), s = val + b; ans = m * s; text = `${m}(${v} + ${b})`;
+    steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · (${val} + ${b})`, choices:shuffle([`${m} · (${val} + ${b})`, `${m} · ${val} + ${b}`, `${m}${val} + ${b}`]), hint:`Keep the parentheses: ${m}(${v} + ${b}) means ${m} · (${v} + ${b}).`, g2:`A number right before ( ) means multiply everything inside. Which choice keeps the ( )?`, show:dorito([`${m} · (${val} + ${b})`])},
+      {sub:1, p:`Parentheses first: ${val} + ${b} = ?`, type:"num", ans:s, show:dorito([`${m} · (${val} + ${b})`, `${m} · ${s}`])},
+      {sub:1, p:`${m} · ${s} = ?`, type:"num", ans:ans, show:dorito([`${m} · (${val} + ${b})`, `${m} · ${s}`, `${ans}`])}];
+    return wrapEval(text, v, val, ans, steps, x => near(x, m * val + b) ? `Do the parentheses first: ${val} + ${b}, then multiply by ${m}.` : ""); }
+  const val = ri(2, 9), b = ri(1, 20), pw = val * val; ans = pw + b; text = `${v}² + ${b}`;
+  steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${val}² + ${b}`, choices:shuffle([`${val}² + ${b}`, `${val} · 2 + ${b}`, `${val}2 + ${b}`]), hint:`Keep the small 2: it is a power.`, g2:`${v}² means ${v} · ${v}. Which choice still has the small raised 2?`, show:dorito([`${val}² + ${b}`])},
+    {sub:1, p:`${val}² = ?`, type:"num", ans:pw, hint:`${val} · ${val}`, show:dorito([`${val}² + ${b}`, `${pw} + ${b}`])},
+    {sub:1, p:`${pw} + ${b} = ?`, type:"num", ans:ans, show:dorito([`${val}² + ${b}`, `${pw} + ${b}`, `${ans}`])}];
+  return wrapEval(text, v, val, ans, steps, x => near(x, val * 2 + b) ? `${v}² means ${val} · ${val}, not ${val} · 2.` : "");
 }
 function wrapEval(text, v, val, ans, steps, diag){
   return {html:`<div class="qtext">Evaluate when <b>${v} = ${val}</b>.</div><div class="expr">${text}</div>`, inputs:[{type:"num"}], check:x => near(x[0], ans), answer:fmt(ans), diag:x => diag(x[0]), steps};
 }
 
-function ruleProblem(){
-  const d = ri(2, 9); let c = ri(-6, 8); if (c === 0) c = -1; const t = [1, 2, 3, 4, 5].map(n => d * n + c), a1 = t[0];
+function ruleProblem(L){
+  const d = L === 1 ? ri(2, 6) : L === 2 ? ri(2, 9) : ri(8, 12);
+  let c = L === 1 ? ri(1, 8) : L === 2 ? -ri(1, Math.min(6, d - 1)) : (Math.random() < .5 ? ri(5, 15) : -ri(5, Math.min(12, d - 1)));
+  const t = [1, 2, 3, 4, 5].map(n => d * n + c), a1 = t[0];
   const good = linText(d, c), opt2 = "n + " + d, opt3 = linText(d, 0), word = c > 0 ? `add ${c}` : `subtract ${-c}`, wrongWord = c > 0 ? `subtract ${c}` : `add ${-c}`;
   return {html:`<div class="qtext">Write a rule for the <b>nᵗʰ term</b> of this pattern.</div><div class="seq">${t.map(x => `<span>${x}</span>`).join("")}<span class="q">…</span></div>`,
     inputs:[{type:"expr", w:"wide", ph:"for example 4n − 1"}], check:v => sameLinear(v[0], d, c), answer:good,
     diag(v){ const s = v[0]; if (sameLinear(s, 1, d)) return `The difference ${d} goes with n: ${d}n.`; if (sameLinear(s, d, 0)) return `Check n = 1: ${d} · 1 = ${d}, but the 1st term is ${a1}.`; if (sameLinear(s, d, a1)) return `Check n = 1: that gives ${d + a1}, not ${a1}.`; if (sameLinear(s, d, -c)) return `Close: check the sign. ${d} · 1 must become ${a1}.`; return ""; },
     steps:[
      {sub:0, p:`How much does each term grow? (${t[1]} − ${t[0]})`, type:"num", ans:d, hint:`Subtract two terms next to each other.`, show:`<table class="mini"><tr><th>n</th><td>1</td><td>2</td><td>3</td></tr><tr><th>${d}n</th><td>${d}</td><td>${2 * d}</td><td>${3 * d}</td></tr><tr><th>term</th><td>${t[0]}</td><td>${t[1]}</td><td>${t[2]}</td></tr></table>`},
-     {sub:1, p:`Look at n = 1: ${d}n is ${d}, but the term is ${a1}. How do you get from ${d} to ${a1}?`, type:"choice", ans:word, choices:shuffle([word, wrongWord, `add ${a1}`]), hint:`Is ${a1} more or less than ${d}? By how much?`, g2:`${a1} is ${c > 0 ? "bigger" : "smaller"} than ${d}. Bigger means add; smaller means subtract. How far apart are ${d} and ${a1}?`},
+     {sub:1, p:`Look at n = 1: ${d}n is ${d}, but the term is ${a1}. How do you get from ${d} to ${a1}?`, type:"choice", ans:word, choices:shuffle([...new Set([word, wrongWord, `add ${a1}`, `add ${d}`])].slice(0, 3)), hint:`Is ${a1} more or less than ${d}? By how much?`, g2:`${a1} is ${c > 0 ? "bigger" : "smaller"} than ${d}. Bigger means add; smaller means subtract. How far apart are ${d} and ${a1}?`},
      {sub:1, p:`Check n = 2: ${d} · 2 ${c > 0 ? "+" : "−"} ${Math.abs(c)} = ?`, type:"num", ans:t[1], hint:`${d} · 2 = ${2 * d}, then ${word}.`, g2:`Do it in two steps. First ${d} · 2 = ${2 * d}. Now ${word}: what do you get?`, show:`<div class="r">${t[1]} matches the 2nd term.</div>`},
      {sub:2, p:`So the rule for the nᵗʰ term is:`, type:"choice", ans:good, choices:shuffle([good, opt2, opt3]), hint:`${d}n, then ${word}.`, g2:`You found two things: the growth ${d} (so ${d}n) and "${word}". Which choice has both?`}]};
 }
 
-function handProblem(){
-  const n = ri(4, 13), ans = n * (n - 1) / 2, list = []; for (let k = n - 1; k >= 0; k--) list.push(k);
+function handProblem(L){
+  const n = L === 1 ? ri(4, 7) : L === 2 ? ri(8, 13) : ri(15, 25), ans = n * (n - 1) / 2, list = []; for (let k = n - 1; k >= 0; k--) list.push(k);
   const shortList = n <= 7 ? list.join(" + ") : `${n - 1} + ${n - 2} + ${n - 3} + … + 1 + 0`;
   let run = 0; const rows = list.map((k, i) => { run += k; return `<tr><td>Person ${i + 1}</td><td>${k}</td><td>${run}</td></tr>`; }).join("");
+  const steps = [
+     {sub:0, p:`Person 1 shakes hands with everyone else. How many handshakes is that?`, type:"num", ans:n - 1, hint:`Everyone except Person 1: ${n} − 1.`, g2:`There are ${n} people. Person 1 doesn't shake their own hand. So it's ${n} people minus 1. What is ${n} − 1?`},
+     {sub:0, p:`Person 2 already shook hands with Person 1. How many <b>new</b> handshakes does Person 2 make?`, type:"num", ans:n - 2, hint:`Everyone except Person 1 and Person 2: ${n} − 2.`, g2:`Person 2 skips two people: Person 1 (already done) and themself. What is ${n} − 2?`},
+     {sub:0, p:`The last person (Person ${n}) has already shaken everyone's hand. How many new handshakes?`, type:"choice", ans:"0", choices:shuffle(["0", "1", String(n - 1)]), hint:`Everyone else already shook hands with Person ${n}.`, g2:`Each person before Person ${n} already shook Person ${n}'s hand. Is anyone left for Person ${n} to meet?`, show:L < 3 ? `<table class="mini"><tr><th>Who</th><th>New handshakes</th><th>Running total</th></tr>${rows}</table>` : ""}];
+  if (L < 3) steps.push({sub:1, p:`Add them all: ${shortList} = ?`, type:"num", ans:ans, hint:`Use the running total in the table.`, g2:`Look at the table above. The last number in the "Running total" column is every handshake added up. What is it?`});
+  else steps.push(
+     {sub:1, p:`Adding ${shortList} takes a long time, so use a shortcut. Each of the ${n} people shakes ${n - 1} hands: ${n} · ${n - 1} = ?`, type:"num", ans:n * (n - 1), hint:`${n} groups of ${n - 1}.`, show:`<div class="r">But that counts every handshake twice: A with B, and B with A.</div>`},
+     {sub:1, p:`Each handshake was counted twice, so divide by 2: ${n * (n - 1)} ÷ 2 = ?`, type:"num", ans:ans, hint:`Half of ${n * (n - 1)}.`, show:`<div class="r">Shortcut: handshakes = n · (n − 1) ÷ 2.</div>`});
   return {html:`<div class="qtext">${n} people meet, and each person shakes hands with every other person <b>one time</b>. How many handshakes are there in all?</div>`,
     inputs:[{type:"num"}], check:v => near(v[0], ans), answer:fmt(ans),
     diag(v){ const x = v[0]; if (near(x, n * (n - 1))) return `Each handshake got counted twice (A shakes B is the same handshake as B shakes A).`; if (near(x, n - 1)) return `That's only Person 1's handshakes. Keep going with the others.`; if (near(x, n * n)) return `Nobody shakes their own hand, and each handshake counts once.`; return ""; },
-    steps:[
-     {sub:0, p:`Person 1 shakes hands with everyone else. How many handshakes is that?`, type:"num", ans:n - 1, hint:`Everyone except Person 1: ${n} − 1.`, g2:`There are ${n} people. Person 1 doesn't shake their own hand. So it's ${n} people minus 1. What is ${n} − 1?`},
-     {sub:0, p:`Person 2 already shook hands with Person 1. How many <b>new</b> handshakes does Person 2 make?`, type:"num", ans:n - 2, hint:`Everyone except Person 1 and Person 2: ${n} − 2.`, g2:`Person 2 skips two people: Person 1 (already done) and themself. What is ${n} − 2?`},
-     {sub:0, p:`The last person (Person ${n}) has already shaken everyone's hand. How many new handshakes?`, type:"choice", ans:"0", choices:shuffle(["0", "1", String(n - 1)]), hint:`Everyone else already shook hands with Person ${n}.`, g2:`Each person before Person ${n} already shook Person ${n}'s hand. Is anyone left for Person ${n} to meet?`, show:`<table class="mini"><tr><th>Who</th><th>New handshakes</th><th>Running total</th></tr>${rows}</table>`},
-     {sub:1, p:`Add them all: ${shortList} = ?`, type:"num", ans:ans, hint:`Use the running total in the table.`, g2:`Look at the table above. The last number in the "Running total" column is every handshake added up. What is it?`}]};
+    steps};
 }
 
 // ---------- state, records ----------
 let user = store("alg1tutor_user");
 const KEYS = () => "alg1tutor_" + user.ixl + "_" + user.ini;
-let prog = {};   // {skillId: {bars:[..], streak, mastered, done}}
-function loadProg(){ prog = store(KEYS()) || {}; SKILLS.forEach(s => { if (!prog[s.id]) prog[s.id] = {bars:s.subs.map(() => 0), streak:0, mastered:false, done:0}; }); }
+let prog = {};   // {skillId: {level, lv:{1:{bars, streak, mastered, done}, 2:{…}, 3:{…}}}}
+const blank = (s) => ({bars:s.subs.map(() => 0), streak:0, mastered:false, done:0});
+function loadProg(){ prog = store(KEYS()) || {};
+  SKILLS.forEach(s => { let p = prog[s.id];
+    if (p && !p.lv) { const old = {bars:p.bars || s.subs.map(() => 0), streak:p.streak || 0, mastered:!!p.mastered, done:p.done || 0};   // before levels (2026-12-02): old progress becomes Level 1
+      p = {level:old.mastered ? 2 : 1, lv:{1:old}}; }
+    if (!p) p = {level:1, lv:{}};
+    for (let L = 1; L <= LEVELS; L++) if (!p.lv[L]) p.lv[L] = blank(s);
+    prog[s.id] = p; }); }
 function saveProg(){ store(KEYS(), prog); }
+const unlocked = (p, L) => L === 1 || p.lv[L - 1].mastered;
+const allDone = (p) => p.lv[LEVELS].mastered;
 function queue(){ return store("alg1tutor_queue") || []; }
 function send(evt){
   const q = queue(); q.push(evt); store("alg1tutor_queue", q.slice(-500)); flush();
@@ -390,27 +472,30 @@ function signIn(){
   $("#go").onclick = go; $("#ini").addEventListener("keydown", e => { if (e.key === "Enter") go(); }); $("#ixl").focus();
 }
 
-function barsHtml(s){ const p = prog[s.id];
+function barsHtml(s, L){ const P = prog[s.id], p = P.lv[L || P.level];
   return `<div class="bars">${s.subs.map((name, i) => `<div class="bar"><span>${name}</span><span class="segs">${[0, 1, 2].map(k => `<i class="${p.bars[i] > k ? "on" : ""}"></i>`).join("")}</span></div>`).join("")}
    <div class="streak">In a row, no help: ${[0, 1, 2].map(k => `<i class="${Math.min(p.streak, 3) > k ? "on" : ""}"></i>`).join("")}</div></div>`; }
+function levelTag(s){ const P = prog[s.id];
+  return `<span class="lvl">${[1, 2, 3].map(L => `<i class="${P.lv[L].mastered ? "on" : ""}" title="Level ${L}${P.lv[L].mastered ? " mastered" : ""}"></i>`).join("")} Level ${P.level}</span>`; }
 
 function menu(){
-  showWho(); let html = `<div class="panel"><h2>Pick a skill</h2><div class="note" style="margin-top:0">A skill is mastered when every bar is full and you get ${STREAK_NEED} in a row with no help. If you miss one, the tutor walks you through it with questions.</div>`;
+  showWho(); let html = `<div class="panel"><h2>Pick a skill</h2><div class="note" style="margin-top:0">Each skill has 3 levels, and each level is a little harder. A level is mastered when every bar is full and you get ${STREAK_NEED} in a row with no help; then the next level opens. If you miss one, the tutor walks you through it with questions.</div>`;
   let last = "";
   SKILLS.forEach(s => { if (s.lesson !== last) { if (last) html += `</div>`; html += `<div class="lesson">${s.lesson}</div><div class="grid">`; last = s.lesson; }
-    html += `<button class="skill" data-id="${s.id}"><span class="t">${s.title} ${prog[s.id].mastered ? '<span class="badge">Mastered</span>' : ""}</span><span class="d">${s.desc}</span>${barsHtml(s)}</button>`; });
+    html += `<button class="skill" data-id="${s.id}"><span class="t">${s.title} ${allDone(prog[s.id]) ? '<span class="badge">Mastered</span>' : ""}</span><span class="d">${s.desc}</span>${levelTag(s)}${barsHtml(s)}</button>`; });
   html += `</div><div class="sync" id="sync"></div></div>`;
   app.innerHTML = html; app.querySelectorAll(".skill").forEach(b => b.onclick = () => practice(SKILLS.find(s => s.id === b.dataset.id)));
   flush();
 }
 
-let cur = null;   // {skill, prob, walked, missed:Set}
-function practice(skill){
-  const prob = skill.make(); cur = {skill, prob, walked:false, missed:new Set(), step:0, t0:Date.now()};
-  const p = prog[skill.id];
+let cur = null;   // {skill, level, prob, walked, missed:Set}
+function practice(skill, level){
+  const P = prog[skill.id]; const L = level || P.level;
+  const prob = skill.make(L); cur = {skill, level:L, prob, walked:false, missed:new Set(), step:0, t0:Date.now()};
+  const p = P.lv[L];
   app.innerHTML = `<div class="practice">
    <div class="panel">
-    <div class="row" style="justify-content:space-between"><div class="lesson" style="margin:0">${skill.lesson} · ${skill.title}</div><button class="btn ghost small" id="back">All skills</button></div>
+    <div class="row" style="justify-content:space-between"><div class="lesson" style="margin:0">${skill.lesson} · ${skill.title} · Level ${L}</div><button class="btn ghost small" id="back">All skills</button></div>
     <div id="q">${prob.html}</div>
     <div class="row" id="inrow">${prob.inputs.map((inp, i) => `<input class="ans ${inp.w || ""}" id="in${i}" autocomplete="off" ${inp.type === "num" ? 'inputmode="decimal"' : ""} placeholder="${inp.ph || (prob.inputs.length > 1 ? (i ? "second" : "first") : "")}">`).join("")}
      <button class="btn" id="check">Check</button><button class="btn ghost" id="help">Walk me through it</button></div>
@@ -418,22 +503,29 @@ function practice(skill){
     <div class="walk" id="walk"><h3>Let's work through it together</h3><div id="steps"></div></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="next" style="display:none">Next problem</button></div>
    </div>
-   <div class="panel side"><h2>${skill.title}</h2><div id="bars">${barsHtml(skill)}</div>
-    <div class="mastered" id="mast">Mastered! Keep practicing or pick another skill.</div>
+   <div class="panel side"><h2>${skill.title}</h2>
+    <div class="levels" id="levels">${[1, 2, 3].map(k => `<button data-l="${k}" class="${k === L ? "cur" : ""}" ${unlocked(P, k) ? "" : "disabled"}>Level ${k}${P.lv[k].mastered ? " ✓" : unlocked(P, k) ? "" : " 🔒"}</button>`).join("")}</div>
+    <div id="bars">${barsHtml(skill, L)}</div>
+    <div class="mastered" id="mast"></div>
     <div class="help">Type numbers only (no units). For expressions, use n, like 3n + 5. Use · or * for times.</div>
     <div class="sync" id="sync"></div></div></div>`;
   $("#back").onclick = menu; $("#check").onclick = check; $("#help").onclick = () => startWalk(null);
   $("#next").onclick = () => practice(skill);
+  app.querySelectorAll("#levels button").forEach(b => b.onclick = () => { const k = +b.dataset.l; if (!unlocked(P, k)) return; P.level = k; saveProg(); practice(skill, k); });
   app.querySelectorAll("#inrow input").forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") check(); }));
-  $("#in0").focus(); if (p.mastered) $("#mast").style.display = "block"; flush();
+  $("#in0").focus(); showMast(); flush();
 }
+function showMast(){ const P = prog[cur.skill.id], p = P.lv[cur.level], el = $("#mast");
+  if (!p.mastered) { el.style.display = "none"; return; }
+  el.textContent = cur.level < LEVELS ? `Level ${cur.level} mastered! Level ${cur.level + 1} is open.` : (allDone(P) ? "All 3 levels mastered! Keep practicing or pick another skill." : "");
+  el.style.display = "block"; }
 
 function readInputs(){ return cur.prob.inputs.map((inp, i) => { const raw = $("#in" + i).value; return inp.type === "num" ? numIn(raw) : raw; }); }
 function check(){
   const vals = readInputs(); if (vals.some((v, i) => cur.prob.inputs[i].type === "num" ? isNaN(v) : !String(v).trim())) { fb("no", "Type an answer in every box first."); return; }
   lockInputs();
   if (cur.prob.check(vals)) {
-    const p = prog[cur.skill.id]; p.streak++; p.bars = p.bars.map(b => Math.min(BAR_MAX, b + 1)); p.done++;
+    const p = prog[cur.skill.id].lv[cur.level]; p.streak++; p.bars = p.bars.map(b => Math.min(BAR_MAX, b + 1)); p.done++;
     fb("ok", pick(["Correct!", "Yes, that's right!", "Nice work!", "Exactly right!"]) + (p.streak >= 2 ? ` That's ${p.streak} in a row.` : ""));
     finish(true);
   } else {
@@ -445,13 +537,13 @@ function fb(kind, msg){ const el = $("#fb"); el.className = "fb " + kind; el.tex
 
 function startWalk(vals){
   lockInputs(); if (!vals) fb("no", "Okay! Let's work through it one step at a time.");
-  cur.walked = true; prog[cur.skill.id].streak = 0; $("#walk").style.display = "block"; cur.step = 0; renderStep();
+  cur.walked = true; prog[cur.skill.id].lv[cur.level].streak = 0; $("#walk").style.display = "block"; cur.step = 0; renderStep();
 }
 function renderStep(){
   const steps = cur.prob.steps, box = $("#steps");
   if (cur.step >= steps.length) { // walkthrough finished
     box.insertAdjacentHTML("beforeend", `<div class="fb ok" style="display:block">You worked it out: the answer is <b>${esc(cur.prob.answer)}</b>. Now try a new one on your own.</div>`);
-    prog[cur.skill.id].done++; finish(false); return; }
+    prog[cur.skill.id].lv[cur.level].done++; finish(false); return; }
   const s = steps[cur.step], id = "st" + cur.step; let tries = 0;
   const input = s.type === "choice" ? `<div class="choices">${s.choices.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>`
     : `<div class="row"><input class="ans" id="${id}in" autocomplete="off" ${s.type === "num" ? 'inputmode="decimal"' : ""}><button class="btn small" id="${id}ok">Check</button></div>`;
@@ -472,13 +564,17 @@ function renderStep(){
 }
 
 function finish(firstTry){
-  const p = prog[cur.skill.id];
+  const P = prog[cur.skill.id], L = cur.level, p = P.lv[L];
   cur.missed.forEach(i => p.bars[i] = Math.max(0, p.bars[i] - 1));
   const was = p.mastered; if (!p.mastered && p.streak >= STREAK_NEED && p.bars.every(b => b >= BAR_MAX)) p.mastered = true;
-  saveProg(); $("#bars").innerHTML = barsHtml(cur.skill);
-  if (p.mastered) { $("#mast").style.display = "block"; if (!was) fb("ok", "Correct! You mastered this skill! Keep practicing or pick another skill."); }
+  const newly = p.mastered && !was;
+  if (newly && L < LEVELS && P.level === L) P.level = L + 1;
+  saveProg(); $("#bars").innerHTML = barsHtml(cur.skill, L); showMast();
+  if (newly) { fb("ok", L < LEVELS ? `Correct! You mastered Level ${L}! Level ${L + 1} is open: the problems get a little harder.` : "Correct! You mastered all 3 levels of this skill! Keep practicing or pick another skill.");
+    app.querySelectorAll("#levels button").forEach(b => { const k = +b.dataset.l; b.disabled = !unlocked(P, k); b.textContent = `Level ${k}${P.lv[k].mastered ? " ✓" : unlocked(P, k) ? "" : " 🔒"}`; }); }
+  $("#next").textContent = newly && L < LEVELS ? `Start Level ${L + 1}` : "Next problem";
   $("#next").style.display = "inline-block"; $("#next").focus({preventScroll:true});
-  send({ts:new Date().toISOString(), ixl:user.ixl, ini:user.ini, lesson:cur.skill.lesson.split(" ")[0], skill:cur.skill.title, firstTry, walked:cur.walked,
+  send({ts:new Date().toISOString(), ixl:user.ixl, ini:user.ini, lesson:cur.skill.lesson.split(" ")[0], skill:cur.skill.title + " · L" + L, firstTry, walked:cur.walked,
     missed:[...cur.missed].map(i => cur.skill.subs[i]).join("; "), streak:p.streak, bars:p.bars.join("/"), mastered:p.mastered, seconds:Math.round((Date.now() - cur.t0) / 1000)});
 }
 

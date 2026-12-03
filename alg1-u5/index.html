@@ -22,14 +22,19 @@
 // step: {sub, p (prompt html), type:'num'|'choice'|'expr', ans, choices, hint, g2 (smaller question), show (html added after it is answered)}
 const SKILLS_U5 = [
  {id:"next", lesson:"1.1 Designing a Patio", title:"Find the next terms", desc:"Find the pattern's rule and the next two terms.", subs:["Find the rule", "Extend the pattern"], make(L){
-   const kind = L === 1 ? "up" : L === 2 ? pick(["up", "down"]) : pick(["up", "down", "geo"]);
+   const kind = L === 1 ? "up" : L === 2 ? pick(["up", "down"]) : pick(["up", "down", "geo", "half"]);
    const t = [];
    if (kind === "geo") { const r = pick([2, 3]), a = r === 3 ? ri(1, 3) : ri(1, 5); for (let k = 0; k < 6; k++) t.push(a * Math.pow(r, k)); return nextGeo(t, r); }
+   if (kind === "half") { const a = pick([1, 3, 5, 7]) * 32; for (let k = 0; k < 6; k++) t.push(a / Math.pow(2, k)); return nextHalf(t); }   // book 1.1: 96, 48, 24, …
    if (kind === "down") { const d = ri(2, 9), a = d * 5 + ri(5, 40); for (let k = 0; k < 6; k++) t.push(a - d * k); return nextArith(t, -d); }
    const a = L === 1 ? ri(1, 12) : ri(10, 60), d = L === 1 ? ri(2, 9) : ri(6, 15); for (let k = 0; k < 6; k++) t.push(a + d * k); return nextArith(t, d); }},
  {id:"far", lesson:"1.2 Lemonade, Anyone?", title:"Find a far term", desc:"Find the 10th (or later) term without listing them all.", subs:["Count the jumps", "Multiply and add"], make(L){
-   if (L === 3 && Math.random() < .5) return farDown();
-   const a = L === 1 ? ri(2, 12) : ri(2, 20), d = L === 1 ? ri(2, 6) : L === 2 ? ri(2, 12) : ri(2, 9), n = L === 1 ? ri(8, 12) : L === 2 ? ri(12, 25) : ri(26, 50);
+   // book 1.2: the 10th and 11th terms, going up or down ($60 − $3 a day), and steps of 0.5 (snow: 2, 2.5, 3, …). Level 3 goes up to the 20th term (Colin: no further).
+   const r = Math.random();
+   if (L === 2 && r < .3) return farDown(10, 15);
+   if (L === 3 && r < .4) return farDown(16, 20);
+   const half = L === 2 && r > .75;
+   const a = L === 1 ? ri(2, 12) : half ? ri(1, 10) : ri(2, 20), d = half ? 0.5 : L === 1 ? ri(2, 6) : L === 2 ? ri(2, 12) : ri(2, 9), n = L === 1 ? ri(8, 12) : L === 2 ? ri(10, 15) : ri(16, 20);
    const t = [a, a + d, a + 2 * d], ans = a + d * (n - 1), k = n - 1;
    return {html:`<div class="qtext">The pattern starts like this:</div><div class="seq">${t.map(x => `<span>${x}</span>`).join("")}<span class="q">…</span></div><div class="qtext">What is the <b>${nth(n)} term</b>?</div>`,
      inputs:[{type:"num"}], check:v => near(v[0], ans), answer:fmt(ans),
@@ -37,13 +42,13 @@ const SKILLS_U5 = [
      steps:[
       {sub:0, p:`How much does each term grow? (${t[1]} − ${t[0]})`, type:"num", ans:d, hint:`Subtract: ${t[1]} − ${t[0]}.`},
       {sub:0, p:`How many jumps are there from the 1st term to the ${nth(n)} term?`, type:"num", ans:k, hint:`From term 1 to term 3 is 2 jumps. From term 1 to term ${n} is ${n} − 1 jumps.`, g2:`Look at the terms shown: from the 1st term to the 2nd is 1 jump, and to the 3rd is 2 jumps. The jumps are always one less than the term number. What is ${n} − 1?`},
-      {sub:1, p:`Multiply the jumps by the growth: ${k} · ${d} = ?`, type:"num", ans:k * d, hint:`${k} groups of ${d}.`, show:dorito([`${a} + ${d} · ${k}`, `${a} + ${k * d}`])},
+      {sub:1, p:`Multiply the jumps by the growth: ${k} · ${d} = ?`, type:"num", ans:k * d, hint:`${k} groups of ${d}.`, g2:d === 0.5 ? `· 0.5 is the same as taking half. What is half of ${k}?` : undefined, show:dorito([`${a} + ${d} · ${k}`, `${a} + ${k * d}`])},
       {sub:1, p:`Add the starting term: ${a} + ${k * d} = ?`, type:"num", ans:ans, hint:`Start at ${a} and add ${k * d}.`, show:dorito([`${a} + ${d} · ${k}`, `${a} + ${k * d}`, `${ans}`])}]}; }},
  {id:"ops", lesson:"1.2 Lemonade, Anyone?", title:"Powers and order of operations", desc:"Evaluate expressions with powers, step by step.", subs:["What comes first", "Compute each step"], make(L){ return opsProblem(L); }},
  {id:"write", lesson:"1.3 Dinner with the Stars", title:"Write an expression", desc:"Turn a situation into an expression like 0.50n + 15.", subs:["Start amount and rate", "Build the expression"], make(L){ return L === 3 && Math.random() < .5 ? writeDown() : writeProblem(L); }},
  {id:"eval", lesson:"1.3 Dinner with the Stars", title:"Evaluate an expression", desc:"Put in a number for the variable and work it out.", subs:["Substitute", "Compute"], make(L){ return evalProblem(L); }},
  {id:"rule", lesson:"1.3 Dinner with the Stars", title:"Find the nᵗʰ term rule", desc:"Write a rule like 7n − 3 for a pattern.", subs:["Find the difference", "Adjust", "Write the rule"], make(L){ return ruleProblem(L); }},
- {id:"hand", lesson:"1.4 Working for the CIA", title:"Handshakes", desc:"Count handshakes without counting any twice.", subs:["Count new handshakes", "Add them up"], make(L){ return handProblem(L); }},
+ {id:"hand", lesson:"1.4 Working for the CIA", title:"Handshakes", desc:"Handshakes, pathways and phone lines: count each one once.", subs:["Count the new ones", "Add them up"], make(L){ return handProblem(L); }},
 ];
 
 
@@ -70,8 +75,19 @@ function nextGeo(t, r){
      {sub:1, p:`The last term shown is ${t[3]}. ${t[3]} · ${r} = ?`, type:"num", ans:a5, hint:`Multiply ${t[3]} by ${r}.`},
      {sub:1, p:`Now the next one: ${a5} · ${r} = ?`, type:"num", ans:a6, hint:`Multiply ${a5} by ${r}.`}]};
 }
-function farDown(){
-  const d = ri(2, 6), n = ri(8, 15), k = n - 1, a = d * k + ri(3, 30), t = [a, a - d, a - 2 * d], ans = a - d * k;
+function nextHalf(t){
+  const shown = t.slice(0, 4), a5 = t[4], a6 = t[5];
+  return {html:`<div class="qtext">Find the next two terms.</div><div class="seq">${shown.map(x => `<span>${x}</span>`).join("")}<span class="q">?</span><span class="q">?</span></div>`,
+    inputs:[{type:"num"}, {type:"num"}], check:v => near(v[0], a5) && near(v[1], a6), answer:`${a5}, ${a6}`,
+    diag(v){ const j = shown[2] - shown[3]; if (near(v[0], shown[3] - j)) return `Subtracting the last jump doesn't work here: the jumps keep getting smaller (${shown[0] - shown[1]}, ${shown[1] - shown[2]}, ${j}).`; return ""; },
+    steps:[
+     {sub:0, p:`Is the same number subtracted each time? ${t[0]} → ${t[1]} is −${t[0] - t[1]}, and ${t[1]} → ${t[2]} is −${t[1] - t[2]}.`, type:"choice", ans:"No", choices:["Yes", "No"], hint:`Compare −${t[0] - t[1]} and −${t[1] - t[2]}. Are they the same?`, g2:`Is ${t[0] - t[1]} the same number as ${t[1] - t[2]}? If the jumps change, the same number is NOT subtracted each time.`},
+     {sub:0, p:`What do you divide ${t[0]} by to get ${t[1]}?`, type:"num", ans:2, hint:`${t[0]} ÷ ? = ${t[1]}`, g2:`${t[1]} is half of ${t[0]}. Half means divide by what number?`, show:`<div class="r">Check: ${t[1]} ÷ 2 = ${t[2]}. The rule is: start at ${t[0]}, divide by 2.</div>`},
+     {sub:1, p:`The last term shown is ${t[3]}. ${t[3]} ÷ 2 = ?`, type:"num", ans:a5, hint:`Half of ${t[3]}.`},
+     {sub:1, p:`Now the next one: ${a5} ÷ 2 = ?`, type:"num", ans:a6, hint:`Half of ${a5}.`, g2:Number.isInteger(a6) ? undefined : `${a5} is an odd number, so half of it ends in .5. What is half of ${a5 - 1}? Add 0.5.`}]};
+}
+function farDown(nLo, nHi){
+  const d = ri(2, 6), n = ri(nLo, nHi), k = n - 1, a = d * k + ri(3, 30), t = [a, a - d, a - 2 * d], ans = a - d * k;
   return {html:`<div class="qtext">The pattern starts like this:</div><div class="seq">${t.map(x => `<span>${x}</span>`).join("")}<span class="q">…</span></div><div class="qtext">What is the <b>${nth(n)} term</b>?</div>`,
     inputs:[{type:"num"}], check:v => near(v[0], ans), answer:fmt(ans),
     diag(v){ const x = v[0]; if (near(x, a - d * n)) return `You took ${n} jumps. From the 1st term to the ${nth(n)} term is only ${n} − 1 = ${k} jumps.`; if (near(x, a + d * k)) return `These terms go down, so subtract the jumps from ${a}.`; if (near(x, d * k)) return `You found the jumps. Now take them away from the start, ${a}.`; return ""; },
@@ -83,10 +99,31 @@ function farDown(){
 }
 
 function opsProblem(L){
-  const kind = pick(L === 1 ? ["subMul", "divMul", "addMul"] : L === 2 ? ["addPow", "mulPowSub"] : ["parPow", "parPowSub"]);
+  const kind = pick(L === 1 ? ["subMul", "divMul", "addMul", "powWrite", "powValue"] : L === 2 ? ["addPow", "mulPowSub", "twoPow"] : ["parPow", "parPowSub", "grpPow"]);
+  // book 1.2: write powers as products and products as powers; 30 − 4², 2³ + 4(5); (36 ÷ 4)² − 2³ (power of a group)
+  if (kind === "powWrite" || kind === "powValue") return powProblem(kind);
   let text, ans, steps, diag;
   const S = (sub, p, type, a, extra) => Object.assign({sub, p, type, ans:a}, extra || {});
   const G_POW = `PEMDAS: Parentheses, Exponents, Multiply and Divide, Add and Subtract. Do you see a small raised number (an exponent)? That part comes first.`;
+  if (kind === "twoPow") { if (Math.random() < .5) { const b = ri(2, 6), pw = b * b, a = pw + ri(1, 20); ans = a - pw; text = `${a} − ${b}²`;
+      steps = [S(0, `What do you do first?`, "choice", `Find the power ${b}²`, {choices:shuffle([`Subtract ${a} − ${b}`, `Find the power ${b}²`]), hint:`Powers come before subtracting.`, g2:G_POW}),
+        S(1, `${b}² = ?`, "num", pw, {hint:`${b} · ${b}`, show:dorito([text, `${a} − ${pw}`])}),
+        S(1, `${a} − ${pw} = ?`, "num", ans, {show:dorito([text, `${a} − ${pw}`, `${ans}`])})];
+      diag = x => near(x, Math.pow(a - b, 2)) ? `The power belongs only to the ${b}. Find ${b}² first.` : near(x, a - 2 * b) ? `${b}² means ${b} · ${b}, not ${b} · 2.` : ""; }
+    else { const c = ri(2, 3), d = ri(2, 6), e = ri(2, 6), pw = c * c * c, m = d * e; ans = pw + m; text = `${c}³ + ${d} · ${e}`;
+      steps = [S(0, `What do you do first?`, "choice", `Find the power ${c}³`, {choices:shuffle([`Add ${c} + ${d}`, `Multiply ${d} · ${e}`, `Find the power ${c}³`]), hint:`Powers come first.`, g2:G_POW}),
+        S(1, `${c}³ = ?`, "num", pw, {hint:`${c} · ${c} · ${c}`, show:dorito([text, `${pw} + ${d} · ${e}`])}),
+        S(1, `${d} · ${e} = ?`, "num", m, {hint:`Multiply before you add.`, show:dorito([text, `${pw} + ${d} · ${e}`, `${pw} + ${m}`])}),
+        S(1, `${pw} + ${m} = ?`, "num", ans, {show:dorito([text, `${pw} + ${d} · ${e}`, `${pw} + ${m}`, `${ans}`])})];
+      diag = x => near(x, 3 * c + m) ? `${c}³ means ${c} · ${c} · ${c}, not ${c} · 3.` : near(x, (pw + d) * e) ? `Multiply ${d} · ${e} before you add.` : ""; } }
+  if (kind === "grpPow") { const q = ri(2, 6), c = ri(2, 3), s = c === 2 ? ri(3, 9) : ri(6, 9), p = q * s, sq = s * s, cu = c * c * c; ans = sq - cu;
+    text = `(${p} ÷ ${q})² − ${c}³`;
+    steps = [S(0, `What do you do first?`, "choice", `Divide inside the parentheses`, {choices:shuffle([`Divide inside the parentheses`, `Find the power ${q}²`, `Find the power ${c}³`]), hint:`Parentheses come first.`, g2:`P is the first letter of PEMDAS. Do what is inside the ( ) first.`}),
+      S(1, `${p} ÷ ${q} = ?`, "num", s, {show:dorito([text, `${s}² − ${c}³`])}),
+      S(0, `The ² is outside the parentheses, so it squares the whole answer. What is ${s}²?`, "num", sq, {hint:`${s} · ${s}`, show:dorito([text, `${s}² − ${c}³`, `${sq} − ${c}³`])}),
+      S(1, `${c}³ = ?`, "num", cu, {hint:`${c} · ${c} · ${c}`, show:dorito([text, `${s}² − ${c}³`, `${sq} − ${c}³`, `${sq} − ${cu}`])}),
+      S(1, `${sq} − ${cu} = ?`, "num", ans, {show:dorito([text, `${s}² − ${c}³`, `${sq} − ${c}³`, `${sq} − ${cu}`, `${ans}`])})];
+    diag = x => near(x, p / (q * q) - cu) ? `The ² squares the whole ( ): divide first, then square the answer.` : near(x, sq - 3 * c) ? `${c}³ means ${c} · ${c} · ${c}.` : near(x, 2 * s - cu) ? `${s}² means ${s} · ${s}, not ${s} · 2.` : ""; }
   if (kind === "addPow") { const a = ri(1, 12), b = ri(2, 6), c = ri(2, 4), k = c === 4 ? 2 : pick([2, 3]), pw = Math.pow(c, k), m = b * pw; ans = a + m;
     text = `${a} + ${b} · ${c}${sup(k)}`;
     steps = [S(0, `What do you do first?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers come before multiplying and adding.`, g2:G_POW}),
@@ -135,6 +172,24 @@ function opsProblem(L){
     check:v => near(v[0], ans), answer:fmt(ans), diag:v => diag(v[0]), steps};
 }
 
+const SUB = (k) => String(k).split("").map(c => "₀₁₂₃₄₅₆₇₈₉"[+c]).join("");   // a₅, a₁₂
+const chain = (b, k) => { const out = []; let x = b; for (let i = 2; i < k; i++) { out.push(`${x} · ${b} = ${x * b}`); x *= b; } return out.join(", "); };
+// book 1.2: "Write each power as a product" (2⁵, 4², 6⁵) and "Write each product as a power" (3(3), 5(5)(5)(5))
+function powProblem(kind){
+  const b = pick([2, 2, 3, 4, 5, 6, 10]), k = b === 2 ? ri(3, 5) : b === 3 ? ri(2, 4) : ri(2, 3), prod = Array(k).fill(b).join(" · "), val = Math.pow(b, k), pw = `${b}${sup(k)}`;
+  if (kind === "powWrite") { const good = pw, choices = shuffle([...new Set([good, `${k}${sup(b)}`, String(b * k)])]);
+    return {html:`<div class="qtext">Write the product as a power.</div><div class="expr">${prod}</div>`, inputs:[{type:"choice", choices}], check:v => v[0] === good, answer:good,
+      diag:v => v[0] === `${k}${sup(b)}` ? `The base is the number being multiplied (${b}). The exponent counts how many times (${k}).` : v[0] === String(b * k) ? `${prod} multiplies ${b} by itself ${k} times; it is not ${b} · ${k}.` : "",
+      steps:[{sub:0, p:`Which number is repeated? This is the <b>base</b>.`, type:"num", ans:b, hint:`Look at the factors: they are all the same number.`, g2:`Every factor in ${prod} is the same number. What is it?`},
+        {sub:0, p:`How many times is ${b} written? This is the <b>exponent</b>.`, type:"num", ans:k, hint:`Count the ${b}s.`, g2:`Point to each ${b} in ${prod} and count: 1, 2, … How many?`},
+        {sub:1, p:`So ${prod} as a power is:`, type:"choice", ans:good, choices:shuffle([...new Set([good, `${k}${sup(b)}`, String(b * k)])]), hint:`Base ${b}, small raised exponent ${k}.`, g2:`The big number is the base, ${b}. The small raised number is the exponent, ${k}. Which choice?`, show:`<div class="r">${prod} = ${pw} = ${val}</div>`}]}; }
+  const choices = shuffle([...new Set([prod, `${b} · ${k}`, Array(b).fill(k).join(" · ")])]);
+  return {html:`<div class="qtext">Write the power as a product, then find its value.</div><div class="expr">${pw}</div>`, inputs:[{type:"num"}], check:v => near(v[0], val), answer:fmt(val),
+    diag:v => near(v[0], b * k) ? `${pw} means ${prod}, not ${b} · ${k}.` : near(v[0], Math.pow(k, b)) ? `The base is ${b} and the exponent is ${k}: ${prod}.` : "",
+    steps:[{sub:0, p:`${pw} as a product is:`, type:"choice", ans:prod, choices, hint:`The base ${b} is multiplied by itself ${k} times.`, g2:`The small ${k} tells how many ${b}s to write. Which choice has ${k} of them?`},
+      {sub:1, p:`Multiply: ${prod} = ?`, type:"num", ans:val, hint:k > 2 ? `${b} · ${b} = ${b * b}. Keep multiplying by ${b}.` : `${b} · ${b}`, g2:k > 2 ? `Go one step at a time: ${chain(b, k)}, then · ${b} once more. What do you get?` : `Count by ${b}, ${b} times.`}]};
+}
+
 const WRITE_CTX = {
  whole:[
   {intro:"A class rents a booth at the fair.", fixedWord:"setup fee", item:"hour", items:"hours", rates:[5, 8, 10, 12]},
@@ -176,8 +231,28 @@ function writeDown(){
 }
 
 function evalProblem(L){
-  const v = pick(["n", "d", "c", "m", "b"]), kind = L === 1 ? "lin" : L === 2 ? pick(["linSub", "minus", "div"]) : pick(["par", "pow"]);
+  const v = pick(["n", "d", "c", "m", "b"]), kind = L === 1 ? pick(["lin", "lin", "nth"]) : L === 2 ? pick(["linSub", "minus", "div", "nth"]) : pick(["par", "pow", "coefPow", "nthSq"]);
   let text, ans, steps, diag;
+  // book 1.3: use the nth term to find terms (aₙ = 4n − 3, aₙ = 3n² + 1) and evaluate 3x²
+  if (kind === "nth") { const d = ri(2, 9), k = L === 1 ? ri(2, 8) : ri(5, 12), c = L === 1 ? ri(1, 9) : pick([-1, 1]) * ri(1, Math.min(9, d * k - 1)), prod = d * k; ans = prod + c;
+    const op = c > 0 ? "+" : "−", C = Math.abs(c), rule = `aₙ = ${d}n ${op} ${C}`;
+    steps = [{sub:0, p:`The ${nth(k)} term means n = ${k}. Put ${k} in for n:`, type:"choice", ans:`${d} · ${k} ${op} ${C}`, choices:shuffle([`${d} · ${k} ${op} ${C}`, `${d}${k} ${op} ${C}`, `${d} + ${k} ${op} ${C}`]), hint:`${d}n means ${d} · n.`, g2:`A number right next to n means multiply. Which choice has a times dot (·) between ${d} and ${k}?`, show:dorito([`${d} · ${k} ${op} ${C}`])},
+      {sub:1, p:`Multiply first: ${d} · ${k} = ?`, type:"num", ans:prod, show:dorito([`${d} · ${k} ${op} ${C}`, `${prod} ${op} ${C}`])},
+      {sub:1, p:`${prod} ${op} ${C} = ?`, type:"num", ans:ans, show:dorito([`${d} · ${k} ${op} ${C}`, `${prod} ${op} ${C}`, `${ans}`])}];
+    return {html:`<div class="qtext">A sequence has the nᵗʰ term <b>${rule}</b>.<br>What is the <b>${nth(k)} term</b>, a${SUB(k)}?</div>`, inputs:[{type:"num"}], check:x => near(x[0], ans), answer:fmt(ans),
+      diag:x => near(x[0], d + k + c) ? `${d}n means ${d} · n: multiply ${d} · ${k}.` : near(x[0], d * (k + c)) ? `Multiply ${d} · ${k} first, then ${c > 0 ? "add" : "subtract"} ${C}.` : near(x[0], d * k - c) ? `Check the sign: the rule says ${op} ${C}.` : "", steps}; }
+  if (kind === "nthSq") { const m = ri(2, 4), k = ri(2, 6), c = ri(1, 9), sq = k * k, prod = m * sq; ans = prod + c; const rule = `aₙ = ${m}n² + ${c}`;
+    steps = [{sub:0, p:`The ${nth(k)} term means n = ${k}. Which is right?`, type:"choice", ans:`${m} · ${k}² + ${c}`, choices:shuffle([`${m} · ${k}² + ${c}`, `(${m} · ${k})² + ${c}`, `${m} · ${k} · 2 + ${c}`]), hint:`The ² belongs only to n.`, g2:`In ${m}n², only n is squared. Which choice squares only ${k}?`, show:dorito([`${m} · ${k}² + ${c}`])},
+      {sub:1, p:`Powers first: ${k}² = ?`, type:"num", ans:sq, hint:`${k} · ${k}`, show:dorito([`${m} · ${k}² + ${c}`, `${m} · ${sq} + ${c}`])},
+      {sub:1, p:`${m} · ${sq} = ?`, type:"num", ans:prod, show:dorito([`${m} · ${k}² + ${c}`, `${m} · ${sq} + ${c}`, `${prod} + ${c}`])},
+      {sub:1, p:`${prod} + ${c} = ?`, type:"num", ans:ans, show:dorito([`${m} · ${k}² + ${c}`, `${m} · ${sq} + ${c}`, `${prod} + ${c}`, `${ans}`])}];
+    return {html:`<div class="qtext">A sequence has the nᵗʰ term <b>${rule}</b>.<br>What is the <b>${nth(k)} term</b>, a${SUB(k)}?</div>`, inputs:[{type:"num"}], check:x => near(x[0], ans), answer:fmt(ans),
+      diag:x => near(x[0], m * m * sq + c) ? `Only n is squared, not ${m}n. Find ${k}² first, then multiply by ${m}.` : near(x[0], m * k * 2 + c) ? `n² means ${k} · ${k}, not ${k} · 2.` : "", steps}; }
+  if (kind === "coefPow") { const m = ri(2, 5), val = ri(2, 7), sq = val * val; ans = m * sq; text = `${m}${v}²`;
+    steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · ${val}²`, choices:shuffle([`${m} · ${val}²`, `(${m} · ${val})²`, `${m} · ${val} · 2`]), hint:`The ² belongs only to ${v}.`, g2:`In ${m}${v}², only ${v} is squared. Which choice squares only ${val}?`, show:dorito([`${m} · ${val}²`])},
+      {sub:1, p:`Powers first: ${val}² = ?`, type:"num", ans:sq, hint:`${val} · ${val}`, show:dorito([`${m} · ${val}²`, `${m} · ${sq}`])},
+      {sub:1, p:`${m} · ${sq} = ?`, type:"num", ans:ans, show:dorito([`${m} · ${val}²`, `${m} · ${sq}`, `${ans}`])}];
+    return wrapEval(text, v, val, ans, steps, x => near(x, m * m * sq) ? `Only ${v} is squared. Find ${val}² first, then multiply by ${m}.` : near(x, m * val * 2) ? `${v}² means ${val} · ${val}, not ${val} · 2.` : ""); }
   if (kind === "lin" || kind === "linSub") { const m = L === 1 ? ri(2, 6) : pick([3, 4, 5, 6, 7, 8, 9]), val = L === 1 ? ri(2, 10) : ri(3, 12), prod = m * val, b = kind === "linSub" ? ri(1, prod - 1) : ri(1, 20), sub = kind === "linSub";
     ans = sub ? prod - b : prod + b; const op = sub ? "−" : "+";
     text = `${m}${v} ${op} ${b}`;
@@ -221,21 +296,26 @@ function ruleProblem(L){
      {sub:2, p:`So the rule for the nᵗʰ term is:`, type:"choice", ans:good, choices:shuffle([good, opt2, opt3]), hint:`${d}n, then ${word}.`, g2:`You found two things: the growth ${d} (so ${d}n) and "${word}". Which choice has both?`}]};
 }
 
+// book 1.4: pathways between buildings, phone lines between employees, handshakes; 2–13 by listing, n(n − 1) ÷ 2 for big groups
+const HAND = [
+  {W:"Person", noun:"person", nouns:"people", thing:"handshakes", one:"handshake", q:(n) => `${n} people meet, and each person shakes hands with every other person <b>one time</b>. How many handshakes are there in all?`},
+  {W:"Building", noun:"building", nouns:"buildings", thing:"pathways", one:"pathway", q:(n) => `A new complex has ${n} buildings. Every building must be connected to every other building by <b>one</b> direct pathway. How many pathways are needed?`},
+  {W:"Employee", noun:"employee", nouns:"employees", thing:"phone lines", one:"phone line", q:(n) => `A secure phone network connects ${n} employees. Every employee needs <b>one</b> direct line to every other employee. How many phone lines are needed?`}];
 function handProblem(L){
-  const n = L === 1 ? ri(4, 7) : L === 2 ? ri(8, 13) : ri(15, 25), ans = n * (n - 1) / 2, list = []; for (let k = n - 1; k >= 0; k--) list.push(k);
+  const H = pick(HAND), n = L === 1 ? ri(4, 7) : L === 2 ? ri(8, 13) : ri(15, 25), ans = n * (n - 1) / 2, list = []; for (let k = n - 1; k >= 0; k--) list.push(k);
   const shortList = n <= 7 ? list.join(" + ") : `${n - 1} + ${n - 2} + ${n - 3} + … + 1 + 0`;
-  let run = 0; const rows = list.map((k, i) => { run += k; return `<tr><td>Person ${i + 1}</td><td>${k}</td><td>${run}</td></tr>`; }).join("");
+  let run = 0; const rows = list.map((k, i) => { run += k; return `<tr><td>${H.W} ${i + 1}</td><td>${k}</td><td>${run}</td></tr>`; }).join("");
   const steps = [
-     {sub:0, p:`Person 1 shakes hands with everyone else. How many handshakes is that?`, type:"num", ans:n - 1, hint:`Everyone except Person 1: ${n} − 1.`, g2:`There are ${n} people. Person 1 doesn't shake their own hand. So it's ${n} people minus 1. What is ${n} − 1?`},
-     {sub:0, p:`Person 2 already shook hands with Person 1. How many <b>new</b> handshakes does Person 2 make?`, type:"num", ans:n - 2, hint:`Everyone except Person 1 and Person 2: ${n} − 2.`, g2:`Person 2 skips two people: Person 1 (already done) and themself. What is ${n} − 2?`},
-     {sub:0, p:`The last person (Person ${n}) has already shaken everyone's hand. How many new handshakes?`, type:"choice", ans:"0", choices:shuffle(["0", "1", String(n - 1)]), hint:`Everyone else already shook hands with Person ${n}.`, g2:`Each person before Person ${n} already shook Person ${n}'s hand. Is anyone left for Person ${n} to meet?`, show:L < 3 ? `<table class="mini"><tr><th>Who</th><th>New handshakes</th><th>Running total</th></tr>${rows}</table>` : ""}];
-  if (L < 3) steps.push({sub:1, p:`Add them all: ${shortList} = ?`, type:"num", ans:ans, hint:`Use the running total in the table.`, g2:`Look at the table above. The last number in the "Running total" column is every handshake added up. What is it?`});
+     {sub:0, p:`${H.W} 1 needs a ${H.one} with every other ${H.noun}. How many ${H.thing} is that?`, type:"num", ans:n - 1, hint:`Everyone except ${H.W} 1: ${n} − 1.`, g2:`There are ${n} ${H.nouns}. Leave out ${H.W} 1 itself. What is ${n} − 1?`},
+     {sub:0, p:`${H.W} 2 already has a ${H.one} with ${H.W} 1. How many <b>new</b> ${H.thing} does ${H.W} 2 add?`, type:"num", ans:n - 2, hint:`Everyone except ${H.W} 1 and ${H.W} 2: ${n} − 2.`, g2:`${H.W} 2 skips two: ${H.W} 1 (already done) and ${H.W} 2 itself. What is ${n} − 2?`},
+     {sub:0, p:`The last one (${H.W} ${n}) already has a ${H.one} with everyone. How many new ${H.thing}?`, type:"choice", ans:"0", choices:shuffle(["0", "1", String(n - 1)]), hint:`Everyone else already counted their ${H.one} with ${H.W} ${n}.`, g2:`Each ${H.noun} before ${H.W} ${n} already has a ${H.one} with ${H.W} ${n}. Is anyone left?`, show:L < 3 ? `<table class="mini"><tr><th>Who</th><th>New ${H.thing}</th><th>Running total</th></tr>${rows}</table>` : ""}];
+  if (L < 3) steps.push({sub:1, p:`Add them all: ${shortList} = ?`, type:"num", ans:ans, hint:`Use the running total in the table.`, g2:`Look at the table above. The last number in the "Running total" column is every ${H.one} added up. What is it?`});
   else steps.push(
-     {sub:1, p:`Adding ${shortList} takes a long time, so use a shortcut. Each of the ${n} people shakes ${n - 1} hands: ${n} · ${n - 1} = ?`, type:"num", ans:n * (n - 1), hint:`${n} groups of ${n - 1}.`, show:`<div class="r">But that counts every handshake twice: A with B, and B with A.</div>`},
-     {sub:1, p:`Each handshake was counted twice, so divide by 2: ${n * (n - 1)} ÷ 2 = ?`, type:"num", ans:ans, hint:`Half of ${n * (n - 1)}.`, show:`<div class="r">Shortcut: handshakes = n · (n − 1) ÷ 2.</div>`});
-  return {html:`<div class="qtext">${n} people meet, and each person shakes hands with every other person <b>one time</b>. How many handshakes are there in all?</div>`,
+     {sub:1, p:`Adding ${shortList} takes a long time, so use a shortcut. Each of the ${n} ${H.nouns} has ${n - 1} ${H.thing}: ${n} · ${n - 1} = ?`, type:"num", ans:n * (n - 1), hint:`${n} groups of ${n - 1}.`, show:`<div class="r">But that counts every ${H.one} twice: A to B, and B to A.</div>`},
+     {sub:1, p:`Each ${H.one} was counted twice, so divide by 2: ${n * (n - 1)} ÷ 2 = ?`, type:"num", ans:ans, hint:`Half of ${n * (n - 1)}.`, show:`<div class="r">Shortcut: ${H.thing} = n · (n − 1) ÷ 2.</div>`});
+  return {html:`<div class="qtext">${H.q(n)}</div>`,
     inputs:[{type:"num"}], check:v => near(v[0], ans), answer:fmt(ans),
-    diag(v){ const x = v[0]; if (near(x, n * (n - 1))) return `Each handshake got counted twice (A shakes B is the same handshake as B shakes A).`; if (near(x, n - 1)) return `That's only Person 1's handshakes. Keep going with the others.`; if (near(x, n * n)) return `Nobody shakes their own hand, and each handshake counts once.`; return ""; },
+    diag(v){ const x = v[0]; if (near(x, n * (n - 1))) return `Each ${H.one} got counted twice (A to B is the same ${H.one} as B to A).`; if (near(x, n - 1)) return `That's only ${H.W} 1's ${H.thing}. Keep going with the others.`; if (near(x, n * n)) return `No ${H.noun} connects to itself, and each ${H.one} counts once.`; return ""; },
     steps};
 }
 

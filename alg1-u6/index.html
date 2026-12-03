@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algebra 1 Tutor: Solving Linear Equations</title>
+<link rel="stylesheet" href="../tutor/engine.css">
+
+</head>
+<body>
+<header><div class="inner top">
+ <div><div class="eyebrow">Algebra 1 · Unit 6 · Cognitive Tutor Chapter 3</div><h1>Solving Linear Equations Tutor</h1></div>
+ <div class="who" id="who"></div>
+</div></header>
+<main><div class="inner" id="app"></div></main>
+
+<script src="../tutor/engine.js"></script>
+<script>
+"use strict";
+// ---------- Unit 6 (CT Chapter 3, lessons 3.3–3.8): ten skills, 3 levels each ----------
+// Own numbers, not the book's. Same step design as Unit 5: hint, then a smaller question (g2), then the answer.
+const dec = (p) => Math.round(p * 1000) / 100000;            // percent -> decimal, kept exact
+const pctTxt = (p) => fmt(p) + "%";
+const sgn = (x) => x < 0 ? `(${fmt(x)})` : fmt(x);             // wrap negatives: 5 + (−8)
+function lines(arr){ return `<div class="steplines">${arr.map(([t, w]) => (w ? `<div class="why">${esc(w)}</div>` : "") + `<div>${esc(t)}</div>`).join("")}</div>`; }
+function numberLine(a, b, lo, hi){   // arrow from a to b on a number line
+  lo = Math.min(lo, a, b) - 1; hi = Math.max(hi, a, b) + 1; const W = 520, pad = 20, u = (W - 2 * pad) / (hi - lo), X = (v) => pad + (v - lo) * u;
+  let g = `<line x1="${pad - 6}" y1="40" x2="${W - pad + 6}" y2="40" stroke="#1F1A1C" stroke-width="1.6"/>`;
+  for (let k = Math.ceil(lo); k <= hi; k++) { g += `<line x1="${X(k)}" y1="35" x2="${X(k)}" y2="45" stroke="#6B5F64"/>`; if ((hi - lo) <= 24 || k % 2 === 0 || k === a || k === b) g += `<text x="${X(k)}" y="60" font-size="11" text-anchor="middle" fill="${k === 0 ? "#1F1A1C" : "#6B5F64"}" font-weight="${k === 0 ? 700 : 400}">${fmt(k)}</text>`; }
+  g += `<path d="M${X(a)},30 Q${(X(a) + X(b)) / 2},${a === b ? 30 : 4} ${X(b)},30" fill="none" stroke="#C2540E" stroke-width="2.2"/><circle cx="${X(a)}" cy="40" r="5" fill="#1C7ED6"/><circle cx="${X(b)}" cy="40" r="5" fill="#9C1C47"/>`;
+  return `<svg class="nline" viewBox="0 0 ${W} 70" width="${W}" height="70">${g}</svg>`; }
+
+const SKILLS_U6 = [
+ {id:"pct", lesson:"3.3 Earning Sales Commissions", title:"Percent questions", desc:"Use a = (p/100) · b to find a part, a percent or a whole.", subs:["Write the equation", "Solve"], make(L){ return pctProblem(L === 3 ? pick([1, 2, 3]) : L); }},
+ {id:"comm", lesson:"3.3 Earning Sales Commissions", title:"Salary plus commission", desc:"Earnings = base salary + rate · sales, forward and backward.", subs:["Write the equation", "Compute or work backward"], make(L){ return commProblem(L); }},
+ {id:"rent", lesson:"3.4 Rent a Car from Go-Go Car Rentals", title:"Rental cost", desc:"Cost = rate · miles + fee, forward and backward.", subs:["Write the equation", "Compute or work backward"], make(L){ return rentProblem(L); }},
+ {id:"plans", lesson:"3.4 Rent a Car from Go-Go Car Rentals", title:"Compare two plans", desc:"Use costs and tables to find the better deal.", subs:["Find each cost", "Compare"], make(L){ return plansProblem(L); }},
+ {id:"stack", lesson:"3.5 Plastic Containers", title:"Stack height (c − 1)", desc:"h = first + added · (c − 1), forward and backward.", subs:["Use c − 1", "Compute or work backward"], make(L){ return stackProblem(L); }},
+ {id:"addsub", lesson:"3.6 Brrr! It's Cold Out There!", title:"Add and subtract integers", desc:"Move left or right on the number line.", subs:["Which way to move", "Compute"], make(L){ return addSubProblem(L); }},
+ {id:"muldiv", lesson:"3.6 Brrr! It's Cold Out There!", title:"Multiply and divide integers", desc:"Find the sign, then the value. Use F = 1.8C + 32.", subs:["Sign", "Value"], make(L){ return mulDivProblem(L); }},
+ {id:"fracdec", lesson:"3.6 Brrr! It's Cold Out There!", title:"Fractions and decimals", desc:"Write a fraction as a decimal, and a decimal as a fraction.", subs:["Set up", "Convert"], make(L){ return fracProblem(L === 3 ? pick([1, 2, 3]) : L); }},
+ {id:"points", lesson:"3.7 Shipwreck at the Bottom of the Sea", title:"Plot and name points", desc:"(x, y): across first, then up or down.", subs:["x first (across)", "y second (up or down)"], make(L){ return pointProblem(L); }},
+ {id:"rate", lesson:"3.8 Engineering a Highway", title:"Constant-rate equations", desc:"Amount = start + rate · days, forward and backward.", subs:["Write the equation", "Compute or work backward"], make(L){ return rateProblem(L); }},
+];
+
+// ----- 3.3 percent questions: 1 = find the part, 2 = find the percent, 3 = find the whole -----
+function pctProblem(kind){
+  const p = pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 75]), b = 20 * ri(1, 20), a = p * b / 100, d = dec(p), D = fmt(d);
+  const decStep = {sub:0, p:`Change ${pctTxt(p)} to a decimal: ${p} ÷ 100 = ?`, type:"num", ans:d, hint:`Move the decimal point two places left.`, g2:`Percent means "out of 100". ${p} out of 100 written as a decimal is 0.__. What goes in the blank?`};
+  if (kind === 1) return {html:`<div class="qtext">What is <b>${pctTxt(p)} of ${b}</b>?</div>`, inputs:[{type:"num"}], check:v => near(v[0], a), answer:fmt(a),
+    diag:v => near(v[0], p * b) ? `Change ${pctTxt(p)} to a decimal first: ${D}.` : near(v[0], b / p) ? `"Of" means multiply: ${D} · ${b}.` : "",
+    steps:[decStep, {sub:0, p:`Which equation matches "What is ${pctTxt(p)} of ${b}?"`, type:"choice", ans:`a = ${D} · ${b}`, choices:shuffle([`a = ${D} · ${b}`, `${b} = ${D} · a`, `a = ${p} · ${b}`]), hint:`"What" is the unknown part a; "of" means multiply.`, g2:`The part a is unknown. It equals the decimal times the whole, ${b}. Which choice says that?`},
+      {sub:1, p:`${D} · ${b} = ?`, type:"num", ans:a, hint:`${b} · ${p} = ${p * b}, then divide by 100.`, g2:`Find ${p} · ${b} = ${p * b} first. Dividing by 100 moves the decimal two places left. What is ${p * b} ÷ 100?`, show:lines([[`a = ${D} · ${b}`], [`a = ${fmt(a)}`]])}]};
+  if (kind === 2) return {html:`<div class="qtext"><b>${fmt(a)} is what percent of ${b}</b>?</div>`, inputs:[{type:"num", ph:"percent"}], check:v => near(v[0], p), answer:pctTxt(p),
+    diag:v => near(v[0], d) ? `That's the decimal. Multiply by 100 to get the percent: ${p}%.` : near(v[0], b / a) || near(v[0], 100 * b / a) ? `Divide the part by the whole: ${fmt(a)} ÷ ${b}.` : "",
+    steps:[{sub:0, p:`Which equation matches "${fmt(a)} is what percent of ${b}?"`, type:"choice", ans:`${fmt(a)} = p · ${b}`, choices:shuffle([`${fmt(a)} = p · ${b}`, `p = ${fmt(a)} · ${b}`, `${b} = p · ${fmt(a)}`]), hint:`"is" means equals; the part ${fmt(a)} comes first.`, g2:`${fmt(a)} is the part. "is" means =. The unknown percent p times the whole ${b} makes the part. Which choice?`},
+      {sub:1, p:`Divide both sides by ${b}: ${fmt(a)} ÷ ${b} = ?`, type:"num", ans:d, hint:`Part ÷ whole. Your answer is a decimal.`, g2:`${b} times what makes ${fmt(a)}? Try 0.1 · ${b} = ${fmt(b / 10)} and go from there.`},
+      {sub:1, p:`Change ${D} to a percent: ${D} · 100 = ?`, type:"num", ans:p, hint:`Move the decimal point two places right.`, g2:`Multiplying by 100 moves the decimal two places right. What is ${D} · 100?`, show:lines([[`${fmt(a)} = p · ${b}`], [`p = ${fmt(a)} ÷ ${b} = ${D}`, `divide by ${b}`], [`p = ${p}%`]])}]};
+  return {html:`<div class="qtext"><b>${fmt(a)} is ${pctTxt(p)} of what number</b>?</div>`, inputs:[{type:"num"}], check:v => near(v[0], b), answer:fmt(b),
+    diag:v => near(v[0], a * d) ? `${fmt(a)} is the part. Divide by ${D} to find the whole.` : near(v[0], a * p) ? `Change ${pctTxt(p)} to a decimal, then divide: ${fmt(a)} ÷ ${D}.` : "",
+    steps:[decStep, {sub:0, p:`Which equation matches "${fmt(a)} is ${pctTxt(p)} of what number?"`, type:"choice", ans:`${fmt(a)} = ${D} · b`, choices:shuffle([`${fmt(a)} = ${D} · b`, `b = ${D} · ${fmt(a)}`, `${fmt(a)} = ${p} · b`]), hint:`The whole b is unknown; ${fmt(a)} is the part.`, g2:`The part ${fmt(a)} equals the decimal ${D} times the unknown whole b. Which choice says that?`},
+      {sub:1, p:`Undo the multiply: ${fmt(a)} ÷ ${D} = ?`, type:"num", ans:b, hint:`${D} · b = ${fmt(a)}, so b = ${fmt(a)} ÷ ${D}.`, g2:`${D} is ${p} hundredths. Try it: ${D} · 100 = ${p}. Is ${fmt(a)} bigger or smaller than ${p}? Scale up from there: what times ${D} makes ${fmt(a)}?`, show:lines([[`${fmt(a)} = ${D} · b`], [`b = ${fmt(a)} ÷ ${D}`, `divide by ${D}`], [`b = ${fmt(b)}`]])}]};
+}
+
+// ----- 3.3 salary plus commission -----
+function commProblem(L){
+  const base = pick([100, 120, 150, 200, 250]), p = L === 3 ? pick([1.5, 2.5, 3.5, 4.5, 7.5]) : pick([2, 3, 4, 5, 6, 8, 10]), d = dec(p), D = fmt(d);
+  const t = L === 3 ? 1000 * ri(2, 12) : 500 * ri(1, 16), E = base + d * t, who = pick(["A furniture salesperson", "A car salesperson", "A phone store worker", "A shoe store worker"]);
+  const intro = `${who} earns ${money(base)} each week plus ${pctTxt(p)} commission on total sales.`;
+  const eq = `E = ${base} + ${D}t`, eqStep = {sub:0, p:`Let t = total sales and E = earnings. Which equation fits?`, type:"choice", ans:eq, choices:shuffle([eq, `E = ${D} + ${base}t`, `E = ${base}t + ${D}`]), hint:`The base salary is paid once; the rate multiplies the sales.`, g2:`Which number is the same every week? That is added by itself. The ${pctTxt(p)} (${D}) goes with t.`};
+  const writeStep = {sub:0, p:`Write the equation for earnings E in terms of sales t.`, type:"expr", ans:{m:d, b:base}, ansText:eq, hint:`${pctTxt(p)} as a decimal is ${D}; the base is ${base}.`, g2:`E = base + rate · t. The base is ${base} and the rate is ${D}. Put them in.`, show:boxes(["E", "earnings"], ["rate", D], ["t", "sales"], ["base", money(base)])};
+  if (L === 1) return {html:`<div class="qtext">${intro} This week the sales were <b>${money(t)}</b>. What are the earnings?</div>`, inputs:[{type:"num", ph:"dollars"}], check:v => near(v[0], E), answer:money(E),
+    diag:v => near(v[0], d * t) ? `Don't forget the ${money(base)} base salary.` : near(v[0], base + p * t) ? `Change ${pctTxt(p)} to ${D} before multiplying.` : "",
+    steps:[eqStep, {sub:1, p:`Commission: ${D} · ${t} = ?`, type:"num", ans:d * t, hint:`${pctTxt(p)} of ${t}.`, g2:`${t} ÷ 100 = ${fmt(t / 100)}. Now multiply that by ${p}.`, show:dorito([`${base} + ${D} · ${t}`, `${base} + ${fmt(d * t)}`])},
+      {sub:1, p:`Add the base salary: ${base} + ${fmt(d * t)} = ?`, type:"num", ans:E, hint:`Add the commission to the ${money(base)} base.`, g2:Number.isInteger(d * t) ? undefined : `Add the hundreds first: ${base} + ${Math.floor(d * t / 100) * 100} = ${base + Math.floor(d * t / 100) * 100}. Then add the rest, ${fmt(d * t - Math.floor(d * t / 100) * 100)}.`, show:dorito([`${base} + ${D} · ${t}`, `${base} + ${fmt(d * t)}`, `${fmt(E)}`])}]};
+  const back = [{sub:1, p:`Undo the add first. Subtract the base: ${fmt(E)} − ${base} = ?`, type:"num", ans:E - base, hint:`Work backward: undo + ${base} by subtracting ${base}.`, g2:`What number plus ${base} makes ${fmt(E)}?`},
+    {sub:1, p:`Undo the multiply. Divide by the rate: ${fmt(E - base)} ÷ ${D} = ?`, type:"num", ans:t, hint:`${D} · t = ${fmt(E - base)}, so t = ${fmt(E - base)} ÷ ${D}.`, g2:`${D} is ${p} hundredths. First ${fmt(E - base)} ÷ ${p} = ${fmt((E - base) / p)}, then multiply by 100.`, show:lines([[`${fmt(E)} = ${base} + ${D}t`], [`${fmt(E - base)} = ${D}t`, `subtract ${base}`], [`t = ${fmt(t)}`, `divide by ${D}`]])}];
+  return {html:`<div class="qtext">${intro} One week the earnings were <b>${money(E)}</b>. What were the total sales?</div>`, inputs:[{type:"num", ph:"dollars"}], check:v => near(v[0], t), answer:money(t),
+    diag:v => near(v[0], (E - base) / p) ? `Divide by the decimal ${D}, not by ${p}.` : near(v[0], E / d) ? `Subtract the ${money(base)} base salary before you divide.` : near(v[0], base + d * E) ? `Work backward: subtract the base, then divide by ${D}.` : "",
+    steps:[L === 3 ? writeStep : eqStep].concat(back)};
+}
+
+// ----- 3.4 rental cost -----
+const RENT = [{what:"A car rental company", item:"car"}, {what:"A scooter rental shop", item:"scooter"}, {what:"A moving-truck company", item:"truck"}, {what:"A bike-share program", item:"bike"}];
+function rentProblem(L){
+  const c = pick(RENT), f = pick([15, 20, 25, 30, 35]), r = pick([0.2, 0.25, 0.3, 0.4, 0.5]), R = fmt(r), m = 10 * ri(2, 20), T = r * m + f;
+  const text = L === 3 ? `${c.what} charges ${money(r)} for every mile, plus ${money(f)} for the day.` : `${c.what} charges ${money(f)} a day plus ${money(r)} per mile.`;
+  const eq = `t = ${R}m + ${f}`, eqStep = {sub:0, p:`Let m = miles and t = total cost for one day. Which equation fits?`, type:"choice", ans:eq, choices:shuffle([eq, `t = ${f}m + ${R}`, `t = ${fmt(r + f)}m`]), hint:`The per-mile rate goes with m; the day fee is added once.`, g2:`If you drive 1 more mile, the cost goes up by ${money(r)}. So ${R} goes with m. Which choice?`};
+  if (L === 1) return {html:`<div class="qtext">${text} What is the cost to drive <b>${m} miles</b> in one day?</div>`, inputs:[{type:"num", ph:"dollars"}], check:v => near(v[0], T), answer:money(T),
+    diag:v => near(v[0], r * m) ? `Add the ${money(f)} day fee.` : near(v[0], f * m + r) ? `The ${money(r)} goes with the miles; the ${money(f)} is paid once.` : "",
+    steps:[eqStep, {sub:1, p:`${R} · ${m} = ?`, type:"num", ans:r * m, hint:`${m} miles at ${money(r)} each.`, g2:`${m} ÷ 10 = ${m / 10}. ${R} · 10 = ${fmt(r * 10)}. So ${R} · ${m} = ${fmt(r * 10)} · ${m / 10}. What is that?`, show:dorito([`${R} · ${m} + ${f}`, `${fmt(r * m)} + ${f}`])},
+      {sub:1, p:`${fmt(r * m)} + ${f} = ?`, type:"num", ans:T, hint:`Add the day fee.`, g2:Number.isInteger(r * m) ? undefined : `Add the whole dollars first: ${Math.floor(r * m)} + ${f} = ${Math.floor(r * m) + f}. Then add the cents, ${fmt(r * m - Math.floor(r * m))}.`, show:dorito([`${R} · ${m} + ${f}`, `${fmt(r * m)} + ${f}`, `${fmt(T)}`])}]};
+  const steps = [L === 3 ? {sub:0, p:`Write the equation for the total cost t in terms of miles m.`, type:"expr", ans:{m:r, b:f}, ansText:`t = ${R}m + ${f}`, hint:`Rate ${R} with m, plus ${f}.`, g2:`t = rate · m + fee. The rate is ${R}; the fee is ${f}.`, show:boxes(["t", "total cost"], ["rate", money(r)], ["m", "miles"], ["fee", money(f)])} : eqStep,
+    {sub:1, p:`Undo the add. Subtract the day fee: ${fmt(T)} − ${f} = ?`, type:"num", ans:T - f, hint:`Work backward: subtract ${f} first.`, g2:`What number plus ${f} makes ${fmt(T)}?`},
+    {sub:1, p:`Undo the multiply. Divide by the rate: ${fmt(T - f)} ÷ ${R} = ?`, type:"num", ans:m, hint:`${R} · m = ${fmt(T - f)}, so m = ${fmt(T - f)} ÷ ${R}.`, g2:`How many groups of ${R} make ${fmt(T - f)}? Hint: ${R} · 10 = ${fmt(r * 10)}.`, show:lines([[`${fmt(T)} = ${R}m + ${f}`], [`${fmt(T - f)} = ${R}m`, `subtract ${f}`], [`m = ${m}`, `divide by ${R}`]]) + `<div class="r">In a sentence: The ${c.item} was driven ${m} miles.</div>`}];
+  return {html:`<div class="qtext">${text} One day's rental cost <b>${money(T)}</b>. How many miles were driven?</div>`, inputs:[{type:"num", ph:"miles"}], check:v => near(v[0], m), answer:`${m} miles`,
+    diag:v => near(v[0], T / r) ? `Subtract the ${money(f)} day fee before you divide.` : near(v[0], (T - f) * r) ? `Divide by ${R}; don't multiply.` : "", steps};
+}
+
+// ----- 3.4 compare two plans -----
+function plansProblem(L){
+  let rA, rB; do { rA = 0.05 * ri(4, 12); rB = 0.05 * ri(2, 10); } while (rA - rB < .099);
+  rA = Math.round(rA * 100) / 100; rB = Math.round(rB * 100) / 100;
+  const diff = Math.round((rA - rB) * 100) / 100, x0 = 10 * ri(5, 20), fA = 5 * ri(2, 6), fB = fA + Math.round(diff * x0 * 100) / 100;
+  const A = (m) => Math.round((fA + rA * m) * 100) / 100, B = (m) => Math.round((fB + rB * m) * 100) / 100;
+  const head = `<div class="qtext"><b>Plan A:</b> ${money(fA)} a day plus ${money(rA)} per mile. &nbsp; <b>Plan B:</b> ${money(fB)} a day plus ${money(rB)} per mile.</div>`;
+  if (L === 1) { const m = x0 + pick([-1, 1]) * 10 * ri(2, 4), cheap = A(m) < B(m) ? "Plan A" : "Plan B";
+    return {html:head + `<div class="qtext">For <b>${m} miles</b>, which plan costs less?</div>`, inputs:[{type:"choice", choices:["Plan A", "Plan B"]}], check:v => v[0] === cheap, answer:`${cheap} (A: ${money(A(m))}, B: ${money(B(m))})`, diag:() => "Find each plan's cost for that many miles, then compare.",
+      steps:[{sub:0, p:`Plan A: ${fmt(fA)} + ${fmt(rA)} · ${m} = ?`, type:"num", ans:A(m), hint:`Multiply first, then add ${fA}.`, g2:`${fmt(rA)} · ${m} = ${fmt(rA * m)}. Now add ${fA}.`},
+        {sub:0, p:`Plan B: ${fmt(fB)} + ${fmt(rB)} · ${m} = ?`, type:"num", ans:B(m), hint:`Multiply first, then add ${fmt(fB)}.`, g2:`${fmt(rB)} · ${m} = ${fmt(rB * m)}. Now add ${fmt(fB)}.`},
+        {sub:1, p:`${money(A(m))} or ${money(B(m))}: which plan costs less?`, type:"choice", ans:cheap, choices:["Plan A", "Plan B"], hint:`Pick the smaller cost.`, g2:`Which number is smaller: ${fmt(A(m))} or ${fmt(B(m))}?`}]}; }
+  const ms = [x0 - 40, x0 - 20, x0, x0 + 20, x0 + 40], table = `<table class="mini"><tr><th>Miles driven</th>${ms.map(m => `<td>${m}</td>`).join("")}</tr><tr><th>Plan A cost</th>${ms.map(m => `<td>${money(A(m))}</td>`).join("")}</tr><tr><th>Plan B cost</th>${ms.map(m => `<td>${money(B(m))}</td>`).join("")}</tr></table>`;
+  if (L === 2) return {html:head + `<div class="qtext">The table shows the cost of each plan.</div>${table}<div class="qtext">At how many miles do the two plans <b>cost the same</b>?</div>`, inputs:[{type:"num", ph:"miles"}], check:v => near(v[0], x0), answer:`${x0} miles`,
+    diag:() => `Look for the column where Plan A and Plan B show the same cost.`,
+    steps:[{sub:0, p:`Look at the first column, ${ms[0]} miles. Which plan costs less there?`, type:"choice", ans:"Plan A", choices:["Plan A", "Plan B"], hint:`Compare ${money(A(ms[0]))} and ${money(B(ms[0]))}.`, g2:`Which is smaller: ${money(A(ms[0]))} (A) or ${money(B(ms[0]))} (B)?`},
+      {sub:0, p:`Now the last column, ${ms[4]} miles. Which plan costs less there?`, type:"choice", ans:"Plan B", choices:["Plan A", "Plan B"], hint:`Compare ${money(A(ms[4]))} and ${money(B(ms[4]))}.`, g2:`Which is smaller: ${money(A(ms[4]))} (A) or ${money(B(ms[4]))} (B)?`},
+      {sub:1, p:`The cheaper plan switches somewhere in between. In which column are the two costs the same?`, type:"choice", ans:`${x0} miles`, choices:ms.slice(1, 4).map(m => `${m} miles`), hint:`Find the column where both rows show the same dollar amount.`, g2:`Read down each column. At ${x0} miles, A is ${money(A(x0))} and B is ${money(B(x0))}. Is that the same?`, show:`<div class="r">At ${x0} miles both plans cost ${money(A(x0))}. On a graph, that is where the two lines cross.</div>`}]};
+  const above = pick([true, false]), ans = above ? "Plan B" : "Plan A", side = above ? ms.slice(3) : ms.slice(0, 2);
+  return {html:head + `<div class="qtext">The table shows the cost of each plan.</div>${table}<div class="qtext">If you drive <b>${above ? "more" : "fewer"} than ${x0} miles</b>, which plan costs less?</div>`, inputs:[{type:"choice", choices:["Plan A", "Plan B"]}], check:v => v[0] === ans, answer:ans, diag:() => `Look at the columns ${above ? "after" : "before"} ${x0} miles.`,
+    steps:[{sub:0, p:`At how many miles do the plans cost the same? (Find the matching column.)`, type:"choice", ans:`${x0} miles`, choices:ms.slice(1, 4).map(m => `${m} miles`), hint:`Both rows show the same cost in one column.`, g2:`Read down each column until A and B match.`},
+      {sub:0, p:`Look at ${side[0]} miles, which is ${above ? "more" : "fewer"} than ${x0}. Which plan costs less there?`, type:"choice", ans, choices:["Plan A", "Plan B"], hint:`Compare ${money(A(side[0]))} and ${money(B(side[0]))}.`, g2:`Which is smaller: ${money(A(side[0]))} (A) or ${money(B(side[0]))} (B)?`},
+      {sub:1, p:`So for ${above ? "more" : "fewer"} than ${x0} miles, which plan costs less?`, type:"choice", ans, choices:["Plan A", "Plan B"], hint:`The plan that is cheaper at ${side[0]} miles stays cheaper on that side of ${x0}.`, g2:`Plan ${above ? "B has the smaller per-mile rate, so it wins on long trips" : "A has the smaller day fee, so it wins on short trips"}. Which plan is that?`}]};
+}
+
+// ----- 3.5 stack height: h = first + r(c − 1) -----
+const STACK = [{thing:"round container", things:"round containers"}, {thing:"square container", things:"square containers"}, {thing:"paper cup", things:"paper cups"}, {thing:"plastic bowl", things:"plastic bowls"}, {thing:"storage bin", things:"storage bins"}];
+const stackTable = (s, a, r) => `<table class="mini"><tr><th>Number of ${s.things}</th>${[1, 2, 3, 4].map(k => `<td>${k}</td>`).join("")}</tr><tr><th>Stack height (cm)</th>${[1, 2, 3, 4].map(k => `<td>${fmt(a + r * (k - 1))}</td>`).join("")}</tr></table>`;
+function stackProblem(L){
+  const s = pick(STACK), a = pick([4.5, 5, 5.4, 6, 8, 9, 12]), r = pick([0.5, 0.8, 1.2, 1.5, 1.7, 2]), R = fmt(r), c = Math.random() < .25 ? 24 : ri(L === 1 ? 5 : 8, L === 1 ? 15 : 40), h = Math.round((a + r * (c - 1)) * 100) / 100, H = fmt(h);
+  const intro = `The table shows the heights of stacks of ${s.things}.</div>${stackTable(s, a, r)}<div class="qtext">`, cnt = c === 24 ? `two dozen (24) ${s.things}` : `${c} ${s.things}`;
+  const diffStep = {sub:0, p:`From the table: how much taller does the stack get with each ${s.thing} added? (${fmt(a + r)} − ${fmt(a)})`, type:"num", ans:r, hint:`Subtract two heights next to each other.`, g2:`Count up from ${fmt(a)} to ${fmt(a + r)}. Check: ${fmt(a + r)} to ${fmt(a + 2 * r)} grows the same amount.`, show:`<div class="r">The first ${s.thing} is ${fmt(a)} cm. Each one added adds ${R} cm.</div>`};
+  if (L === 1) return {html:`<div class="qtext">${intro} How tall is a stack of <b>${cnt}</b>?</div>`, inputs:[{type:"num", ph:"cm"}], check:v => near(v[0], h), answer:`${H} cm`,
+    diag:v => near(v[0], a + r * c) ? `Only the added ${s.things} add ${R} cm. That's ${c} − 1 = ${c - 1} of them.` : near(v[0], r * (c - 1)) ? `Add the first ${s.thing}'s ${a} cm.` : near(v[0], a * c) ? `Only the first one is ${a} cm; the others add ${R} cm each.` : "",
+    steps:[diffStep, {sub:0, p:`The first ${s.thing} counts ${a} cm. How many ${s.things} are added on top of it? ${c} − 1 = ?`, type:"num", ans:c - 1, hint:`Every ${s.thing} except the first.`, g2:`In a stack of 3, the first one plus 2 added. In a stack of ${c}?`},
+      {sub:1, p:`Height they add: ${R} · ${c - 1} = ?`, type:"num", ans:Math.round(r * (c - 1) * 100) / 100, hint:`${c - 1} groups of ${R}.`, g2:Number.isInteger(r) ? `Count by ${R}, ${c - 1} times.` : `${R} is ${r * 10} tenths. ${c - 1} · ${r * 10} = ${(c - 1) * r * 10} tenths. Divide by 10 to get centimeters.`, show:dorito([`${a} + ${R} · (${c} − 1)`, `${a} + ${R} · ${c - 1}`, `${a} + ${fmt(r * (c - 1))}`])},
+      {sub:1, p:`Add the first ${s.thing}: ${a} + ${fmt(r * (c - 1))} = ?`, type:"num", ans:h, hint:`Add the first ${s.thing}'s ${a} cm.`, g2:Number.isInteger(r * (c - 1)) ? undefined : `Add the whole centimeters first: ${a} + ${Math.floor(r * (c - 1))} = ${a + Math.floor(r * (c - 1))}. Then add ${fmt(r * (c - 1) - Math.floor(r * (c - 1)))}.`, show:dorito([`${a} + ${R} · (${c} − 1)`, `${a} + ${R} · ${c - 1}`, `${a} + ${fmt(r * (c - 1))}`, H])}]};
+  const steps = [diffStep, {sub:1, p:`Undo the add. Subtract the first ${s.thing}: ${H} − ${a} = ?`, type:"num", ans:Math.round((h - a) * 100) / 100, hint:`Work backward: subtract ${a}.`, g2:`What number plus ${a} makes ${H}?`},
+    {sub:1, p:`Undo the multiply: ${fmt(h - a)} ÷ ${R} = ?`, type:"num", ans:c - 1, hint:`This is how many were added (c − 1).`, g2:`How many groups of ${R} make ${fmt(h - a)}?`},
+    {sub:0, p:`That's c − 1. Undo the − 1: add the first ${s.thing} back. c = ?`, type:"num", ans:c, hint:`${c - 1} + 1.`, g2:`The added ones plus the first one. What is ${c - 1} + 1?`, show:lines([[`${H} = ${a} + ${R}(c − 1)`], [`${fmt(h - a)} = ${R}(c − 1)`, `subtract ${a}`], [`${c - 1} = c − 1`, `divide by ${R}`], [`c = ${c}`, `add 1`]])}];
+  if (L === 3) steps.splice(1, 0, {sub:0, p:`Let c = number of ${s.things} and h = height. Which equation fits?`, type:"choice", ans:`h = ${a} + ${R}(c − 1)`, choices:shuffle([`h = ${a} + ${R}(c − 1)`, `h = ${a} + ${R}c`, `h = ${R} + ${a}(c − 1)`]), hint:`The first one is ${a} cm; only c − 1 of them add ${R} cm.`, g2:`Which choice starts with ${a} and adds ${R} for every ${s.thing} except the first?`});
+  return {html:`<div class="qtext">${intro} A stack is <b>${H} cm</b> tall. How many ${s.things} are in it?</div>`, inputs:[{type:"num", ph:s.things}], check:v => near(v[0], c), answer:`${c} ${s.things}`,
+    diag:v => near(v[0], c - 1) ? `That's the added ${s.things}. Add 1 for the first ${s.thing}.` : near(v[0], h / r) ? `Subtract the first ${s.thing}'s ${a} cm before you divide.` : "", steps};
+}
+
+// ----- 3.6 add and subtract integers -----
+function addSubProblem(L){
+  if (L === 1 && Math.random() < .3) { const a = -ri(1, 9), b = -ri(1, 9) - (a === -9 ? 0 : 0); if (a === b) return addSubProblem(L);
+    const big = Math.max(a, b);
+    return {html:`<div class="qtext">Which number is <b>greater</b>?</div>`, inputs:[{type:"choice", choices:shuffle([fmt(a), fmt(b)])}], check:v => v[0] === fmt(big), answer:fmt(big), diag:() => `On a number line, numbers get greater as you move right.`,
+      steps:[{sub:0, p:`On a number line, which is farther to the right: ${fmt(a)} or ${fmt(b)}?`, type:"choice", ans:fmt(big), choices:[fmt(a), fmt(b)], hint:`Closer to 0 means farther right for negative numbers.`, g2:`Which one is closer to 0? That one is farther right.`, show:numberLine(Math.min(a, b), big, -10, 2)},
+        {sub:1, p:`So the greater number is:`, type:"choice", ans:fmt(big), choices:[fmt(a), fmt(b)], hint:`Farther right is greater.`, g2:`You found the one farther right. Pick it.`}]}; }
+  let a, b, op;
+  if (L === 1) { a = ri(-9, 9); b = -ri(1, 9); op = "+"; if (Math.random() < .5) [a, b] = [-ri(1, 9), ri(1, 12)]; }
+  else if (L === 2) { a = ri(-12, 12); b = pick([-1, 1]) * ri(1, 12); op = "−"; if (b > 0 && Math.random() < .5) b = -b; }
+  else { a = ri(-15, 15); b = pick([-1, 1]) * ri(1, 15); op = pick(["+", "−"]); }
+  const res = op === "+" ? a + b : a - b, move = op === "+" ? b : -b, dir = move > 0 ? "right" : "left";
+  const temp = L === 3 && Math.random() < .5, html = temp ? `<div class="qtext">At 6 a.m. it was <b>${fmt(a)}°F</b>. By noon the temperature had ${move > 0 ? "risen" : "dropped"} <b>${Math.abs(move)} degrees</b>. What was the temperature at noon?</div>`
+    : `<div class="qtext">Find the value.</div><div class="expr">${fmt(a)} ${op} ${sgn(b)}</div>`;
+  const steps = [];
+  if (op === "−") steps.push({sub:0, p:`Subtracting is adding the opposite. Rewrite ${fmt(a)} − ${sgn(b)} as an addition:`, type:"choice", ans:`${fmt(a)} + ${sgn(-b)}`, choices:shuffle([...new Set([`${fmt(a)} + ${sgn(-b)}`, `${fmt(a)} + ${sgn(b)}`, `${sgn(-a)} + ${sgn(-b)}`, `${fmt(a)} − ${sgn(-b)}`])].slice(0, 3)), hint:`Keep the first number, change − to +, and switch the sign of the second.`, g2:`The opposite of ${fmt(b)} is ${fmt(-b)}. Which choice adds ${fmt(-b)}?`});
+  steps.push({sub:0, p:`Start at ${fmt(a)} on the number line. ${temp ? (move > 0 ? "Rising" : "Dropping") : `Adding ${move > 0 ? "a positive" : "a negative"}`} moves which way?`, type:"choice", ans:dir, choices:["left", "right"], hint:`Positive moves right; negative moves left.`, g2:`Is ${fmt(move)} positive or negative? Positive means right.`},
+    {sub:1, p:`Move ${Math.abs(move)} to the ${dir} from ${fmt(a)}. Where do you land?`, type:"num", ans:res, hint:`Count ${Math.abs(move)} steps ${dir}.`, g2:a < 0 && res > 0 || a > 0 && res < 0 ? `It takes ${Math.abs(a)} steps to reach 0. How many steps are left after that? Go that far past 0.` : `Count ${Math.abs(move)} steps ${dir} from ${fmt(a)}, one at a time.`, show:numberLine(a, res, -6, 6)});
+  return {html, inputs:[{type:"num"}], check:v => near(v[0], res), answer:temp ? `${fmt(res)}°F` : fmt(res),
+    diag:v => near(v[0], -res) ? `Check the sign: you land on the ${res < 0 ? "negative" : "positive"} side of 0.` : (op === "−" && near(v[0], a + b)) ? `Subtracting a negative moves right: change it to + ${fmt(-b)}.` : near(v[0], Math.abs(a) + Math.abs(b)) ? `Signs matter: use the number line.` : "", steps};
+}
+
+// ----- 3.6 multiply and divide integers, F = 1.8C + 32 -----
+function mulDivProblem(L){
+  if (L === 3) { const toF = Math.random() < .5, C = 5 * ri(-6, 8), F = 1.8 * C + 32;
+    if (toF) return {html:`<div class="qtext">Use <b>F = 1.8C + 32</b>. What is <b>${fmt(C)}°C</b> in degrees Fahrenheit?</div>`, inputs:[{type:"num", ph:"°F"}], check:v => near(v[0], F), answer:`${fmt(F)}°F`,
+      diag:v => near(v[0], 1.8 * C) ? `Add 32 after you multiply.` : near(v[0], 1.8 * (C + 32)) ? `Multiply first, then add 32.` : "",
+      steps:[{sub:0, p:`Multiply first: 1.8 · ${sgn(C)} = ? (watch the sign)`, type:"num", ans:1.8 * C, hint:`${C < 0 ? "Positive times negative is negative." : "Positive times positive is positive."}`, g2:`1.8 · ${Math.abs(C)} = ${fmt(1.8 * Math.abs(C))}. Is the answer positive or negative?`, show:dorito([`1.8 · ${sgn(C)} + 32`, `${sgn(1.8 * C)} + 32`])},
+        {sub:1, p:`${sgn(1.8 * C)} + 32 = ?`, type:"num", ans:F, hint:`Start at ${fmt(1.8 * C)} and move 32 to the right.`, g2:1.8 * C < 0 ? `It takes ${fmt(-1.8 * C)} to get to 0. 32 − ${fmt(-1.8 * C)} is left over. What is it?` : `Add: ${fmt(1.8 * C)} + 32.`, show:dorito([`1.8 · ${sgn(C)} + 32`, `${sgn(1.8 * C)} + 32`, fmt(F)])}]};
+    return {html:`<div class="qtext">Use <b>F = 1.8C + 32</b>. It is <b>${fmt(F)}°F</b>. What is the temperature in degrees Celsius?</div>`, inputs:[{type:"num", ph:"°C"}], check:v => near(v[0], C), answer:`${fmt(C)}°C`,
+      diag:v => near(v[0], F / 1.8) ? `Subtract 32 before you divide.` : near(v[0], (F + 32) / 1.8) ? `Undo + 32 by subtracting 32.` : "",
+      steps:[{sub:1, p:`Undo the + 32: ${fmt(F)} − 32 = ?`, type:"num", ans:F - 32, hint:`Subtract 32. The answer can be negative.`, g2:F < 32 ? `${fmt(F)} is less than 32, so the answer is negative. How far is ${fmt(F)} from 32?` : `What number plus 32 makes ${fmt(F)}?`},
+        {sub:0, p:`Undo the · 1.8: ${sgn(F - 32)} ÷ 1.8 = ? Is it positive or negative first?`, type:"num", ans:C, hint:`${F - 32 < 0 ? "Negative ÷ positive is negative." : "Positive ÷ positive is positive."}`, g2:`${fmt(Math.abs(F - 32))} ÷ 1.8 = ${fmt(Math.abs(C))}. Now give it the right sign.`, show:lines([[`${fmt(F)} = 1.8C + 32`], [`${fmt(F - 32)} = 1.8C`, `subtract 32`], [`C = ${fmt(C)}`, `divide by 1.8`]])}]}; }
+  const div = L === 2 && Math.random() < .7, x = pick([-1, 1]) * ri(2, L === 1 ? 9 : 12), y = pick([-1, 1]) * ri(2, L === 1 ? 9 : 12);
+  const A = div ? x * y : x, B = div ? y : y, res = div ? x : x * y, same = (A < 0) === (B < 0), opTxt = div ? `${fmt(A)} ÷ ${sgn(B)}` : `${sgn(A)} · ${sgn(B)}`;
+  return {html:`<div class="qtext">Find the value.</div><div class="expr">${opTxt}</div>`, inputs:[{type:"num"}], check:v => near(v[0], res), answer:fmt(res),
+    diag:v => near(v[0], -res) ? `Check the sign: ${same ? "same signs give a positive" : "different signs give a negative"}.` : "",
+    steps:[{sub:0, p:`Are the signs of ${fmt(A)} and ${fmt(B)} the same or different?`, type:"choice", ans:same ? "same" : "different", choices:["same", "different"], hint:`Look at the − signs.`, g2:`Is ${fmt(A)} negative? Is ${fmt(B)} negative? Same means both or neither.`},
+      {sub:0, p:`So the answer is:`, type:"choice", ans:same ? "positive" : "negative", choices:["positive", "negative"], hint:`Same signs: positive. Different signs: negative.`, g2:`Two negatives (or two positives) ${div ? "divided" : "multiplied"} make a positive. One of each makes a negative.`},
+      {sub:1, p:`Ignore the signs: ${Math.abs(A)} ${div ? "÷" : "·"} ${Math.abs(B)} = ?`, type:"num", ans:Math.abs(res), hint:div ? `${Math.abs(B)} · ? = ${Math.abs(A)}` : `${Math.abs(A)} groups of ${Math.abs(B)}.`, g2:div ? `Count by ${Math.abs(B)} until you reach ${Math.abs(A)}. How many counts?` : `Count by ${Math.abs(B)}, ${Math.abs(A)} times.`},
+      {sub:1, p:`Put the sign on: ${opTxt} = ?`, type:"num", ans:res, hint:`${same ? "Positive" : "Negative"} ${Math.abs(res)}.`, g2:`The value is ${Math.abs(res)} and the sign is ${same ? "positive" : "negative"}. Write it.`, show:div ? `<div class="r">Check by multiplying: ${sgn(B)} · ${sgn(res)} = ${fmt(A)}.</div>` : ""}]};
+}
+
+// ----- 3.6 fractions and decimals (book: long division, place-value names, F = (9/5)C + 32) -----
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+function fracIn(s){ const m = String(s || "").replace(/\s+/g, "").replace(/−/g, "-").match(/^(-?\d+)\/(\d+)$/); return m && +m[2] ? [+m[1], +m[2]] : null; }
+function fracProblem(kind){
+  if (kind === 2) { const places = pick([1, 2, 2, 3]), den = Math.pow(10, places); let num; do { num = ri(1, den - 1); } while (num % 10 === 0 && places > 1 || gcd(num, den) === 1 && Math.random() < .5);
+    const g = gcd(num, den), dstr = (num / den).toFixed(places), name = ["tenths", "hundredths", "thousandths"][places - 1], sn = num / g, sd = den / g;
+    return {html:`<div class="qtext">Write <b>${dstr}</b> as a fraction. Simplify if you can.</div>`, inputs:[{type:"expr", ph:"for example 7/20"}],
+      check:v => { const f = fracIn(v[0]); return !!f && f[0] === sn && f[1] === sd; }, answer:`${sn}/${sd}`,
+      diag:v => { const f = fracIn(v[0]); if (!f) return `Type a fraction like 7/20.`; if (f[0] * sd === f[1] * sn) return `That's equal, but it can be simplified to ${sn}/${sd}.`; if (f[1] !== den && f[0] === num) return `${dstr} is ${num} ${name}, so the bottom number is ${den}.`; return ""; },
+      steps:[{sub:0, p:`The last digit of ${dstr} is in which place?`, type:"choice", ans:name, choices:["tenths", "hundredths", "thousandths"], hint:`Count the digits after the decimal point: 1 = tenths, 2 = hundredths, 3 = thousandths.`, g2:`How many digits come after the decimal point in ${dstr}? ${places} digit${places > 1 ? "s" : ""}. Which name goes with that?`},
+        {sub:0, p:`So ${dstr} = ? / ${den}`, type:"num", ans:num, hint:`Read the digits after the decimal point as a whole number.`, g2:`${dstr} is said "${num} ${name}". What number goes on top?`},
+        {sub:1, p:`What is the greatest number that divides both ${num} and ${den}? (Type 1 if none.)`, type:"num", ans:g, hint:`Try 2, 5, 4, 25…`, g2:`${den} = ${den === 10 ? "2 · 5" : den === 100 ? "2 · 2 · 5 · 5" : "2 · 2 · 2 · 5 · 5 · 5"}. Which of those also divide ${num}? Multiply them together.`},
+        {sub:1, p:`Divide top and bottom by ${g}. ${dstr} as a simplified fraction is:`, type:"choice", ans:`${sn}/${sd}`, choices:shuffle([...new Set([`${sn}/${sd}`, `${num}/${den * 10}`, `${sd}/${sn}`, `${num}/${den}`])].slice(0, 3)), hint:`${num} ÷ ${g} = ${sn} and ${den} ÷ ${g} = ${sd}.`, g2:`Top: ${num} ÷ ${g} = ${sn}. Bottom: ${den} ÷ ${g} = ${sd}. Which choice?`}]}; }
+  let a, b;
+  if (kind === 1) { b = pick([2, 4, 5, 10, 20, 25]); a = ri(1, b - 1); }
+  else { b = pick([2, 4, 5, 8]); do { a = ri(b + 1, kind === 3 ? 300 : 6 * b); } while (a % b === 0); }
+  const k = 1000 % b === 0 && 100 % b !== 0 ? 1000 / b : 100 / b, D = k * b, val = a / b, temp = kind === 3 && b === 5 && Math.random() < .6;
+  const html = temp ? `<div class="qtext">Using F = (9/5)C + 32 gave a temperature of <b>${a}/${b}</b> °F. Write it as a decimal.</div>` : `<div class="qtext">Write <b>${a}/${b}</b> as a decimal.</div>`;
+  return {html, inputs:[{type:"num"}], check:v => near(v[0], val), answer:fmt(val),
+    diag:v => near(v[0], b / a) ? `Divide the top by the bottom: ${a} ÷ ${b}.` : near(v[0], a / 10) || near(v[0], parseFloat("0." + a)) ? `${a}/${b} means ${a} ÷ ${b}, not 0.${a}.` : "",
+    steps:[{sub:0, p:`A fraction bar means divide. Which division is ${a}/${b}?`, type:"choice", ans:`${a} ÷ ${b}`, choices:[`${a} ÷ ${b}`, `${b} ÷ ${a}`], hint:`Top ÷ bottom.`, g2:`The top number goes inside the long-division box. Which choice divides the top by the bottom?`},
+      {sub:0, p:`Is ${a}/${b} more or less than 1?`, type:"choice", ans:a > b ? "more than 1" : "less than 1", choices:["more than 1", "less than 1"], hint:`Compare the top and the bottom.`, g2:`Is the top (${a}) bigger than the bottom (${b})?`},
+      {sub:1, p:`Make the bottom ${D}: multiply top and bottom by ${k}. ${a} · ${k} = ?`, type:"num", ans:a * k, hint:`${b} · ${k} = ${D}, so do the same to the top.`},
+      {sub:1, p:`So ${a}/${b} = ${a * k}/${D}. As a decimal, that is:`, type:"num", ans:val, hint:`Divide ${a * k} by ${D}: move the decimal point ${D === 100 ? "two" : "three"} places left.`, g2:`${a * k} ${D === 100 ? "hundredths" : "thousandths"}. Move the decimal point in ${a * k} ${D === 100 ? "two" : "three"} places to the left.`, show:`<div class="r">${a}/${b} = ${a} ÷ ${b} = ${fmt(val)}</div>`}]};
+}
+
+// ----- 3.7 plot and name points -----
+function pointProblem(L){
+  const R = 6, rnd = () => L === 1 ? ri(1, 6) : ri(-6, 6);
+  if (L === 3) { let x1, y1, dx, dy; do { x1 = ri(-5, 5); y1 = ri(-5, 5); dx = pick([-1, 1]) * ri(2, 6); dy = pick([-1, 1]) * ri(2, 6); } while (Math.abs(x1 + dx) > R || Math.abs(y1 + dy) > R);
+    const x2 = x1 + dx, y2 = y1 + dy, hw = dx > 0 ? "right" : "left", vw = dy > 0 ? "up" : "down";
+    if (Math.random() < .5) return {html:`<div class="qtext">A robot is at <b>P(${fmt(x1)}, ${fmt(y1)})</b>. It moves <b>${Math.abs(dx)} units ${hw}</b> and <b>${Math.abs(dy)} units ${vw}</b>. Click where it lands.</div>`, inputs:[{type:"point", range:R, pts:[{x:x1, y:y1, label:"P"}]}], check:v => v[0][0] === x2 && v[0][1] === y2, answer:`(${fmt(x2)}, ${fmt(y2)})`,
+      diag:v => v[0][0] === x1 - dx && v[0][1] === y1 - dy ? `Check the directions: right adds, left subtracts; up adds, down subtracts.` : v[0][0] === x2 && v[0][1] !== y2 ? `The left-right move is right. Check the up-down move.` : v[0][1] === y2 ? `The up-down move is right. Check the left-right move.` : "",
+      steps:[{sub:0, p:`Start at x = ${fmt(x1)}. Move ${Math.abs(dx)} ${hw}: ${fmt(x1)} ${dx > 0 ? "+" : "−"} ${Math.abs(dx)} = ?`, type:"num", ans:x2, hint:`Right adds, left subtracts.`, g2:`Count ${Math.abs(dx)} steps ${hw} from ${fmt(x1)} along the x-axis.`},
+        {sub:1, p:`Start at y = ${fmt(y1)}. Move ${Math.abs(dy)} ${vw}: ${fmt(y1)} ${dy > 0 ? "+" : "−"} ${Math.abs(dy)} = ?`, type:"num", ans:y2, hint:`Up adds, down subtracts.`, g2:`Count ${Math.abs(dy)} steps ${vw} from ${fmt(y1)}.`, show:`<div class="cgrid">${gridSvg(R, [{x:x1, y:y1, label:"P"}, {x:x2, y:y2, label:`(${fmt(x2)}, ${fmt(y2)})`, mine:true}], {arrows:[[x1, y1, x2, y1], [x2, y1, x2, y2]]})}</div>`}]};
+    return {html:`<div class="qtext">A robot goes from <b>(${fmt(x1)}, ${fmt(y1)})</b> to <b>(${fmt(x2)}, ${fmt(y2)})</b>. How many units does it move <b>left or right</b>?</div>`, inputs:[{type:"num", ph:"units"}], check:v => near(v[0], Math.abs(dx)), answer:`${Math.abs(dx)} units ${hw}`,
+      diag:v => near(v[0], Math.abs(dy)) ? `That's the up-down move. Left-right uses the x-coordinates.` : near(v[0], Math.abs(x1) + Math.abs(x2)) || near(v[0], Math.abs(Math.abs(x2) - Math.abs(x1))) ? `Find the distance from ${fmt(x1)} to ${fmt(x2)} on the number line.` : "",
+      steps:[{sub:0, p:`Left-right moves use the x-coordinates. Which two numbers?`, type:"choice", ans:`${fmt(x1)} and ${fmt(x2)}`, choices:shuffle([...new Set([`${fmt(x1)} and ${fmt(x2)}`, `${fmt(y1)} and ${fmt(y2)}`, `${fmt(x1)} and ${fmt(y1)}`, `${fmt(x2)} and ${fmt(y2)}`, `${fmt(y1)} and ${fmt(x2)}`])].filter(c => c === `${fmt(x1)} and ${fmt(x2)}` || c !== `${fmt(x2)} and ${fmt(x1)}`).slice(0, 3)), hint:`x is the first number in each pair.`, g2:`Take the first number from each ordered pair.`},
+        {sub:1, p:`How far is it from ${fmt(x1)} to ${fmt(x2)} on a number line?`, type:"num", ans:Math.abs(dx), hint:`Count the steps between them.`, g2:(x1 < 0) !== (x2 < 0) && x1 && x2 ? `From ${fmt(x1)} to 0 is ${Math.abs(x1)}. From 0 to ${fmt(x2)} is ${Math.abs(x2)}. Add them.` : `Subtract the smaller from the bigger: ${fmt(Math.max(x1, x2))} − ${sgn(Math.min(x1, x2))}.`, show:numberLine(x1, x2, -6, 6) + `<div class="r">${Math.abs(dx)} units ${hw}.</div>`}]}; }
+  let x = rnd(), y = rnd(); if (L === 2 && Math.random() < .25) { if (Math.random() < .5) x = 0; else y = 0; } if (x === y && x !== 0 && Math.random() < .7) return pointProblem(L);
+  const hx = x > 0 ? "right" : x < 0 ? "left" : "nowhere (stay at 0)", vy = y > 0 ? "up" : y < 0 ? "down" : "nowhere (stay at 0)";
+  const xs = [{sub:0, p:`The x-coordinate is ${fmt(x)}. From the origin, go left or right?`, type:"choice", ans:hx, choices:["left", "right", "nowhere (stay at 0)"], hint:`x comes first: across. Positive is right, negative is left.`, g2:`Is ${fmt(x)} positive, negative or zero?`},
+    {sub:1, p:`The y-coordinate is ${fmt(y)}. Then go up or down?`, type:"choice", ans:vy, choices:["up", "down", "nowhere (stay at 0)"], hint:`y comes second: up or down. Positive is up.`, g2:`Is ${fmt(y)} positive, negative or zero?`, show:`<div class="cgrid">${gridSvg(R, [{x, y, label:`(${fmt(x)}, ${fmt(y)})`, mine:true}], {arrows:[[0, 0, x, 0], [x, 0, x, y]]})}</div>`}];
+  if (Math.random() < .5) return {html:`<div class="qtext">Click to plot the point <b>(${fmt(x)}, ${fmt(y)})</b>.</div>`, inputs:[{type:"point", range:R}], check:v => v[0][0] === x && v[0][1] === y, answer:`(${fmt(x)}, ${fmt(y)})`,
+    diag:v => v[0][0] === y && v[0][1] === x ? `x and y got switched. Go across first (x), then up or down (y).` : v[0][0] === x ? `Your left-right is right. Check the up-down.` : v[0][1] === y ? `Your up-down is right. Check the left-right.` : "", steps:xs};
+  return {html:`<div class="qtext">Write the ordered pair for point <b>A</b>.</div><div class="cgrid">${gridSvg(R, [{x, y, label:"A", color:"#1C7ED6"}])}</div>`, inputs:[{type:"pair"}], check:v => v[0][0] === x && v[0][1] === y, answer:`(${fmt(x)}, ${fmt(y)})`,
+    diag:v => v[0][0] === y && v[0][1] === x ? `x and y got switched. The across number comes first.` : v[0][0] === -x || v[0][1] === -y ? `Check the signs: left and down are negative.` : "",
+    steps:[{sub:0, p:`From the origin, how far left or right is A? Type the x-coordinate (left is negative).`, type:"num", ans:x, hint:`Count across from 0 to A.`, g2:`Put your finger on 0. Slide across until you are under or over A. Which number on the x-axis is that?`},
+      {sub:1, p:`How far up or down is A? Type the y-coordinate (down is negative).`, type:"num", ans:y, hint:`Count up or down from the x-axis.`, g2:`From the x-axis, count the squares up (positive) or down (negative) to reach A.`},
+      {sub:0, p:`So the ordered pair (x, y) is:`, type:"choice", ans:`(${fmt(x)}, ${fmt(y)})`, choices:shuffle([...new Set([`(${fmt(x)}, ${fmt(y)})`, `(${fmt(y)}, ${fmt(x)})`, `(${fmt(-x)}, ${fmt(y)})`, `(${fmt(x)}, ${fmt(-y)})`])].slice(0, 3)), hint:`Across first, then up or down.`, g2:`The first number is ${fmt(x)}. Which choice starts with it and then has ${fmt(y)}?`}]};
+}
+
+// ----- 3.8 constant-rate equations -----
+const RATE = [{what:"A bike path", unit:"miles", done:"built"}, {what:"A highway", unit:"miles", done:"paved"}, {what:"A hiking trail", unit:"miles", done:"cleared"}, {what:"A city sidewalk project", unit:"blocks", done:"finished"}];
+function rateProblem(L){
+  const c = pick(RATE), r = pick([0.2, 0.25, 0.5, 0.75, 1.25]), s0 = pick([20, 30, 40, 50, 60].filter(v => L < 3 || Number.isInteger(v / r))), R = fmt(r), intro = `${c.what} already has ${s0} ${c.unit} ${c.done}. Crews add ${r === 0.2 ? "one-fifth" : R} ${c.unit === "miles" ? "mile" : "block"}${r === 0.2 ? " (0.2)" : ""} each day. Let d = days of new work.`;
+  const eq = `m = ${s0} + ${R}d`, write = {sub:0, p:`Write the equation for the amount done, m, after d days.`, type:"expr", ans:{m:r, b:s0}, ansText:eq, hint:`Start at ${s0}; add ${R} for each day.`, g2:`m = start + rate · d. The start is ${s0} and the rate is ${R}.`};
+  const pickEq = {sub:0, p:`Which equation fits?`, type:"choice", ans:eq, choices:shuffle([eq, `m = ${R} + ${s0}d`, `m = ${s0}d`]), hint:`The start is added once; the rate goes with d.`, g2:`One more day adds ${R}. So ${R} goes with d.`};
+  if (L === 1) { const d = 4 * ri(3, 40), m = s0 + r * d;
+    return {html:`<div class="qtext">${intro} How many ${c.unit} are ${c.done} after <b>${d} days</b>?</div>`, inputs:[{type:"num", ph:c.unit}], check:v => near(v[0], m), answer:`${fmt(m)} ${c.unit}`,
+      diag:v => near(v[0], r * d) ? `Add the ${s0} ${c.unit} already ${c.done}.` : near(v[0], s0 * d) ? `The ${R} goes with the days.` : "",
+      steps:[pickEq, {sub:1, p:`${R} · ${d} = ?`, type:"num", ans:r * d, hint:`${R} of ${d}.`, g2:r === 0.2 ? `· 0.2 is the same as ÷ 5. What is ${d} ÷ 5?` : r === 0.25 ? `· 0.25 is the same as ÷ 4. What is ${d} ÷ 4?` : r === 0.5 ? `· 0.5 is half. What is half of ${d}?` : `${d} ÷ 4 = ${d / 4}. Multiply that by ${r * 4}.`, show:dorito([`${s0} + ${R} · ${d}`, `${s0} + ${fmt(r * d)}`])},
+        {sub:1, p:`${s0} + ${fmt(r * d)} = ?`, type:"num", ans:m, hint:`Add the ${s0} already done.`, g2:Number.isInteger(r * d) ? undefined : `Add the whole numbers first: ${s0} + ${Math.floor(r * d)} = ${s0 + Math.floor(r * d)}. Then add ${fmt(r * d - Math.floor(r * d))}.`, show:dorito([`${s0} + ${R} · ${d}`, `${s0} + ${fmt(r * d)}`, fmt(m)])}]}; }
+  const goal = L === 2 ? s0 + r * 4 * ri(3, 40) : 0, d = (goal - s0) / r;
+  const html = L === 2 ? `<div class="qtext">${intro} How many days until <b>${fmt(goal)} ${c.unit}</b> are ${c.done}?</div>` : `<div class="qtext">${intro} Solve for the day when <b>0 ${c.unit}</b> were ${c.done}. What does your answer mean?</div>`;
+  const steps = [L === 3 ? write : pickEq,
+    {sub:1, p:`Undo the add: ${fmt(goal)} − ${s0} = ?`, type:"num", ans:goal - s0, hint:`Subtract ${s0}.${L === 3 ? " The answer is negative." : ""}`, g2:L === 3 ? `0 − ${s0} is ${s0} steps to the left of 0. What number is that?` : `What number plus ${s0} makes ${fmt(goal)}?`},
+    {sub:1, p:`Undo the multiply: ${sgn(goal - s0)} ÷ ${R} = ?`, type:"num", ans:d, hint:`Divide by ${R}.${L === 3 ? " Negative ÷ positive is negative." : ""}`, g2:r === 0.2 ? `÷ 0.2 is the same as · 5. What is ${sgn(goal - s0)} · 5?` : r === 0.25 ? `÷ 0.25 is the same as · 4. What is ${sgn(goal - s0)} · 4?` : r === 0.5 ? `÷ 0.5 is the same as · 2. What is ${sgn(goal - s0)} · 2?` : `How many groups of ${R} make ${fmt(Math.abs(goal - s0))}? ${L === 3 ? "Then make it negative." : ""}`,
+     show:lines([[`${fmt(goal)} = ${s0} + ${R}d`], [`${fmt(goal - s0)} = ${R}d`, `subtract ${s0}`], [`d = ${fmt(d)}`, `divide by ${R}`]]) + (L === 3 ? `<div class="r">A negative number of days means before the new work began: the project started ${fmt(-d)} days earlier.</div>` : "")}];
+  return {html, inputs:[{type:"num", ph:"days"}], check:v => near(v[0], d), answer:L === 3 ? `${fmt(d)} days (${fmt(-d)} days before the new work began)` : `${fmt(d)} days`,
+    diag:v => near(v[0], -d) ? `Check the sign: ${L === 3 ? "0 is less than the start, so the days come out negative" : "the days should be positive"}.` : near(v[0], goal / r) ? `Subtract the ${s0} ${c.unit} already ${c.done} first.` : near(v[0], (goal - s0) * r) ? `Divide by ${R}; don't multiply.` : "", steps};
+}
+
+startTutor({
+  appId:"alg1-u6-ch3", skills:SKILLS_U6,
+  sheetUrl:"https://script.google.com/macros/s/AKfycbyid1fFhdGJ-cr_PEEHXbarwUAP9EcJIVUQ2Pud-SYQa5WxgDbM16EDBU7JI8589wCrYw/exec",
+  help:"Type numbers only (no $ or units). Negative numbers: type − or -, like -4. Equations: use the letter in the problem, like E = 120 + 0.05t. Use · or * for times. Ordered pairs: (3, -2)."
+});
+</script>
+</body>
+</html>

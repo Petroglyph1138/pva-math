@@ -61,7 +61,8 @@ function guide2(st){
   if ((m = t.match(/([\d.]+)([²³⁴])\s*=\s*\?/))) { const c = N(m[1]), k = SUP_INV[m[2]];
     return k === 2 ? `${c}² means ${c} · ${c}. What is ${c} · ${c}?` : `First find ${c} · ${c} = ${c * c}. Then multiply that by ${c}${k > 3 ? " again, " + (k - 2) + " more times" : ""}. What do you get?`; }
   if ((m = t.match(/([\d.]+)\s*·\s*([\d.]+)\s*=\s*\?/))) { const a = N(m[1]), b = N(m[2]), big = Math.max(a, b), sm = Math.min(a, b);
-    if (big >= 10 && Number.isInteger(big)) { const tens = Math.floor(big / 10) * 10, ones = big - tens; return ones ? `Break ${big} into ${tens} and ${ones}. ${tens} · ${sm} = ${tens * sm} and ${ones} · ${sm} = ${ones * sm}. Now add those two: ${tens * sm} + ${ones * sm} = ?` : `${tens} · ${sm} is ${tens / 10} · ${sm} with a zero on the end. What is ${tens / 10} · ${sm}? Put a 0 after it.`; }
+    if (big >= 10 && Number.isInteger(big)) { const tens = Math.floor(big / 10) * 10, ones = big - tens; if (!ones && sm > 12 && Number.isInteger(sm) && sm % 10) { const t2 = Math.floor(sm / 10) * 10, o2 = sm - t2; return `Break ${sm} into ${t2} and ${o2}. ${big} · ${t2} = ${big * t2} and ${big} · ${o2} = ${big * o2}. Now add those two: ${big * t2} + ${big * o2} = ?`; }
+      return ones ? `Break ${big} into ${tens} and ${ones}. ${tens} · ${sm} = ${tens * sm} and ${ones} · ${sm} = ${ones * sm}. Now add those two: ${tens * sm} + ${ones * sm} = ?` : `${tens} is ${tens / 10} ${tens === 10 ? "ten" : "tens"}. ${tens / 10} ${tens === 10 ? "ten" : "tens"} · ${sm} = how many tens? What number is that many tens?`; }
     return `Count by ${b}, ${a} times: ${b}, ${2 * b}, ${a > 2 ? 3 * b + ", … " : ""}What is number ${a} in the count?`; }
   if ((m = t.match(/([\d.]+)\s*\+\s*([\d.]+)\s*=\s*\?/))) { const a = N(m[1]), b = N(m[2]);
     if (b >= 10 && Number.isInteger(b)) { const tens = Math.floor(b / 10) * 10, ones = b - tens; return `Add the tens first: ${a} + ${tens} = ${a + tens}. Now add the ones: ${a + tens} + ${ones} = ?`; }
@@ -71,25 +72,56 @@ function guide2(st){
   return "Read the step again slowly. Which numbers from the problem does it use? Try once more.";
 }
 
-function dorito(lines){
-  // Colin's Dorito: one step per line, centered; V-lines from both ends of the part being worked down to its result (PEMDAS poster)
-  const cw = 12, lh = 40, top = 30, L = lines.map(String), n = L.length;
-  const maxL = Math.max(...L.map(l => l.length)), W = maxL * cw + 120, x0 = (l) => (W - l.length * cw) / 2;
-  const yOf = (i) => top + i * lh, apex = yOf(n - 1) + 34, H = apex + 4;
-  // triangle wide enough that every line sits inside it
-  let hw = 0; L.forEach((l, i) => { hw = Math.max(hw, (l.length * cw / 2 + 12) * (apex - 4) / (apex - (yOf(i) + 6))); });
-  hw = Math.min(hw, W / 2 - 2);
-  let g = `<polygon points="${W / 2 - hw},4 ${W / 2 + hw},4 ${W / 2},${apex}" fill="none" stroke="#E7B9C9" stroke-width="2" stroke-linejoin="round"/>`;
-  const last = L[n - 1], lone = n > 1 && !/\s/.test(last.trim());
-  L.forEach((l, i) => { const fin = i === n - 1 && lone; g += `<text x="${x0(l)}" y="${yOf(i)}" textLength="${l.length * cw}" lengthAdjust="spacing" font-family="Consolas,'Courier New',monospace" font-size="20" fill="${fin ? "#9C1C47" : "#1F1A1C"}" font-weight="${fin ? 700 : 400}">${esc(l)}</text>`; });
-  const toks = (l) => { const out = []; const re = /\S+/g; let m; while ((m = re.exec(l))) out.push({t:m[0], s:m.index, e:m.index + m[0].length}); return out; };
-  for (let i = 0; i + 1 < n; i++) { const A = toks(L[i]), B = toks(L[i + 1]); let p = 0; while (p < A.length && p < B.length && A[p].t === B[p].t) p++;
-    let q = 0; while (q < A.length - p && q < B.length - p && A[A.length - 1 - q].t === B[B.length - 1 - q].t) q++;
-    const a1 = p, a2 = A.length - q - 1, b1 = p, b2 = B.length - q - 1; if (a2 < a1 || b2 < b1) continue;
-    const ya = yOf(i) + 6, yb = yOf(i + 1) - 17, xa1 = x0(L[i]) + A[a1].s * cw, xa2 = x0(L[i]) + A[a2].e * cw, xb = x0(L[i + 1]) + (B[b1].s + B[b2].e) / 2 * cw;
-    g += `<line x1="${xa1}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#C2540E" stroke-width="1.6"/><line x1="${xa2}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#C2540E" stroke-width="1.6"/>`; }
-  return `<div class="dorito"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(L.join(", then "))}">${g}</svg></div>`; }
-
+// Colin's Dorito method, drawn like the math cards in the PVA videos (same layout, colors and order of events as
+// pva-science/lib/pva-dorito.js): one operation per line, centered, and a colored V under the part being worked
+// that points down to its result. The V lines and the circle around the final answer look drawn by hand (Colin, 2026-12-26). dorito([line, line, ...]) returns a holder; mountDoritos(el) draws it. The steps
+// the scholar has already done are shown at once, and only the newest one moves, right after they answer it.
+function dorito(lines){ return `<div class="dorito" data-lines="${esc(JSON.stringify(lines.map(String))).replace(/"/g, "&quot;")}"></div>`; }
+const DOR = {color:["#C2540A", "#0D7C8A", "#7A3EA8", "#1C6FB8"], ink:"#14213D", font:'"Segoe UI",Inter,Roboto,Arial,sans-serif', size:24, lh:50, top:28, speed:1.5,
+  lit:[0, .45], v:[.5, 1.25], next:[1.3, 1.8], dim:[1.5, 2.1], line:[2.0, 2.6], end:2.6};   // seconds, as in the videos; the tutor plays them a little faster
+const DOR_WAIT = Math.round(DOR.end / DOR.speed * 1000) + 100;
+const calmMotion = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+function mountDoritos(root){ let moving = false; root.querySelectorAll(".dorito[data-lines]").forEach(el => { if (drawDorito(el)) moving = true; }); return moving; }
+function drawDorito(el){
+  const g2 = document.createElement("canvas").getContext("2d"); g2.font = `600 ${DOR.size}px ${DOR.font}`;
+  const wide = (t) => g2.measureText(t).width, sp = wide("0 0") - 2 * wide("0");
+  const all = JSON.parse(el.dataset.lines); el.said = all;   // an exponent is its own piece, so the V can sit under the parentheses alone
+  const L = all.map(l => { const k = []; l.trim().split(/\s+/).forEach((t, j) => { const m = t.match(/^(.+?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/); (m ? [m[1], m[2]] : [t]).forEach((q, z) => k.push({t:q, w:wide(q), gap:z || !j ? 0 : sp})); }); k.tot = k.reduce((a, o) => a + o.w + o.gap, 0); return k; }), n = L.length - 1;
+  el.removeAttribute("data-lines");
+  const jit = (k) => { const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+  const W = Math.max(200, Math.ceil(Math.max(...L.map(l => l.tot)) + 28), Math.ceil(L[n].tot + 48)), fin = n > 0 && L[n].length === 1 ? 10 : 0, H = DOR.top + DOR.lh * n + 20 + fin;   // room for the circle
+  L.forEach((l, i) => { let x = (W - l.tot) / 2; l.forEach(o => { o.x = x + o.gap; x = o.x + o.w; }); l.y = DOR.top + DOR.lh * i + (i === n ? fin : 0); });
+  for (let i = 0; i < n; i++) { const A = L[i], B = L[i + 1]; let p = 0, q = 0;   // the part being worked = what differs from the next line
+    while (p < A.length - 1 && p < B.length - 1 && A[p].t === B[p].t) p++;
+    while (q < A.length - p - 1 && q < B.length - p - 1 && A[A.length - 1 - q].t === B[B.length - 1 - q].t) q++;
+    A.a = p; A.b = A.length - 1 - q; B.ra = p; B.rb = B.length - 1 - q; }
+  const ramp = (t, r) => 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - r[0]) / (r[1] - r[0]))), 3);
+  const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, p) => { const A = rgb(a), B = rgb(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(",") + ")"; };
+  const words = all.join(", then "), done = n > 0 && L[n].length === 1;   // underline only a finished answer
+  const paint = (t) => { let g = ""; const at = (i) => i < n - 1 ? DOR.end : t;   // only the newest step moves
+    L.forEach((l, i) => { const shown = i === 0 ? 1 : ramp(at(i - 1), DOR.next); if (shown <= 0) return;
+      const me = i < n ? at(i) : 0, lit = i < n ? ramp(me, DOR.lit) : 0, dim = i < n ? ramp(me, DOR.dim) : 0;
+      l.forEach((o, j) => { const inW = i < n && j >= l.a && j <= l.b; let col = DOR.ink;
+        if (i > 0 && j >= l.ra && j <= l.rb) col = mix(DOR.color[(i - 1) % 4], DOR.ink, lit);
+        if (inW && lit > 0) col = mix(DOR.ink, DOR.color[i % 4], lit);
+        g += `<text x="${o.x.toFixed(1)}" y="${(l.y + (1 - shown) * 10).toFixed(1)}" font-size="${DOR.size}" font-weight="600" fill="${col}" opacity="${(shown * (inW ? 1 : 1 - .3 * dim)).toFixed(2)}">${esc(o.t)}</text>`; });
+      if (i < n) { const d = ramp(me, DOR.v); if (d > 0) { const B = L[i + 1], x0 = l[l.a].x - 2, x1 = l[l.b].x + l[l.b].w + 2, tx = (B[B.ra].x + B[B.rb].x + B[B.rb].w) / 2, y0 = l.y + 8, y1 = B.y - (done && i === n - 1 ? 34 : 22), j = (k) => jit(i * 7 + k);
+        // drawn by hand: each side of the V bows and wobbles a little, and the two sides do not quite meet
+        const arm = (xa, k) => `<path class="v" d="M${(xa + j(k)).toFixed(1)} ${(y0 + j(k + 1)).toFixed(1)}C${(xa + (tx - xa) * .3 + 3 * j(k + 2)).toFixed(1)} ${(y0 + (y1 - y0) * .38 + 3 * j(k + 3)).toFixed(1)} ${(xa + (tx - xa) * .7 + 3 * j(k + 4)).toFixed(1)} ${(y0 + (y1 - y0) * .6 + 3 * j(k + 5)).toFixed(1)} ${(tx + 1.5 * j(k + 6)).toFixed(1)} ${(y1 + 1.5 * j(k)).toFixed(1)}" pathLength="1" stroke-dasharray="${d.toFixed(3)} 1" fill="none" stroke="${DOR.color[i % 4]}" stroke-width="3" stroke-linecap="round"/>`;
+        g += arm(x0, 0) + arm(x1, 10); } }
+      else if (done) { const u = ramp(t, DOR.line); if (u > 0) { const rx = l.tot / 2 + 15, ry = 18, cy = l.y - 8; let d = "";   // a hand-drawn circle around the answer: it starts wide, overlaps itself and ends a little inside
+        for (let k = 0; k <= 40; k++) { const a = -2 + k / 40 * 6.9, rr = 1.05 - .09 * k / 40 + .012 * jit(k + 50); d += (k ? "L" : "M") + (W / 2 + rx * rr * Math.cos(a)).toFixed(1) + " " + (cy + ry * rr * Math.sin(a) + .8 * jit(k + 90)).toFixed(1); }
+        g += `<path class="o" d="${d}" pathLength="1" stroke-dasharray="${u.toFixed(3)} 1" fill="none" stroke="${DOR.color[(n - 1) % 4]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`; } } });
+    pic.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" font-family='${DOR.font}' aria-label="${esc(words)}">${g}</svg>`; };
+  el.innerHTML = `<div class="dpic"></div>`; const pic = el.firstChild;
+  if (n < 1 || calmMotion()) { paint(DOR.end); return false; }
+  let raf = 0;
+  const play = () => { cancelAnimationFrame(raf); let t0 = 0; paint(0);
+    const tick = (now) => { if (!el.isConnected) return; if (!t0) t0 = now; const t = (now - t0) / 1000 * DOR.speed; paint(Math.min(t, DOR.end)); if (t < DOR.end) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick); };
+  el.insertAdjacentHTML("beforeend", `<button type="button" class="dagain">Show it again</button>`); el.lastChild.onclick = play;
+  play(); return true; }
 
 function boxes(...b){ return `<div class="boxes">${b.map(([k, v]) => `<div><b>${k}</b><small>${esc(v)}</small></div>`).join("")}</div>`; }
 
@@ -247,7 +279,7 @@ function startWalk(vals){
 }
 const ansText = (s) => s.type === "choice" ? s.ans : s.type === "expr" ? (s.ansText || linText(s.ans.m, s.ans.b)) : fmt(s.ans);
 function renderStep(){
-  const steps = cur.prob.steps, box = $("#steps");
+  const mine = cur, steps = cur.prob.steps, box = $("#steps"); if (!box) return;
   if (cur.step >= steps.length) { // walkthrough finished
     box.insertAdjacentHTML("beforeend", `<div class="fb ok" style="display:block">You worked it out: the answer is <b>${esc(cur.prob.answer)}</b>. Now try a new one on your own.</div>`);
     prog[cur.skill.id].lv[cur.level].done++; finish(false); return; }
@@ -258,12 +290,17 @@ function renderStep(){
   const el = $("#" + id);
   const right = (revealed) => { el.classList.add("done"); el.querySelectorAll("input,button").forEach(b => b.disabled = true);
     const shown = ansText(s); $("#" + id + "h").innerHTML = `<span class="r">✓ ${esc(shown)}</span>` + (revealed && s.hint ? `<div class="why">Why: ${esc(s.hint)}</div>` : "") + (s.show || "");
-    cur.step++; setTimeout(renderStep, 250); };
+    const moving = mountDoritos($("#" + id + "h")), card = $("#" + id + "h .dorito");
+    // one card that grows: an earlier card goes away when the new one already holds all of its lines
+    if (card) box.querySelectorAll(".dorito").forEach(d => { if (d !== card && d.said && d.said.every((t, i) => t === card.said[i])) d.remove(); });
+    if (card) el.scrollIntoView({block:"nearest", behavior:moving ? "smooth" : "auto"}); cur.step++; mine.hold = moving ? DOR_WAIT : 1800;
+    // let the scholar see the new Dorito step before the next question; the last step is saved right away
+    setTimeout(() => { if (cur === mine && el.isConnected) renderStep(); }, moving && cur.step < steps.length ? DOR_WAIT : 250); };
   const wrong = (btn) => { tries++; if (tries === 1) { cur.missed.add(s.sub); }
     if (btn) btn.classList.add("wrong");
     if (tries === 1) $("#" + id + "h").textContent = "Try again. " + (s.hint || "");
     else if (tries === 2) { $("#" + id + "h").innerHTML = `<div class="g2"><b>Let's make it smaller:</b> ${guide2(s)}</div>`; const inp2 = $("#" + id + "in"); if (inp2) { inp2.value = ""; inp2.focus(); } }
-    else { $("#" + id + "h").innerHTML = `The answer is <b>${esc(ansText(s))}</b>. ${esc(s.hint || "")}`; setTimeout(() => { right(true); }, 1800); el.querySelectorAll("input,button").forEach(b => b.disabled = true); } };
+    else { $("#" + id + "h").innerHTML = `The answer is: <b>${esc(ansText(s))}</b>. ${esc(s.hint || "")}`; setTimeout(() => { if (cur === mine && el.isConnected) right(true); }, 1800); el.querySelectorAll("input,button").forEach(b => { b.disabled = true; if (b.tagName === "INPUT") b.value = ""; }); } };
   if (s.type === "choice") el.querySelectorAll(".choices button").forEach(b => b.onclick = () => b.dataset.c === String(s.ans) ? right() : wrong(b));
   else { const inp = $("#" + id + "in"), go = () => { const v = s.type === "num" ? numIn(inp.value) : inp.value; if (s.type === "num" && isNaN(v)) { $("#" + id + "h").textContent = "Type a number."; return; } (s.type === "num" ? near(v, s.ans) : sameLinear(v, s.ans.m, s.ans.b)) ? right() : wrong(); };
     $("#" + id + "ok").onclick = go; inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); inp.focus(); }
@@ -280,7 +317,8 @@ function finish(firstTry){
   if (newly) { fb("ok", L < LEVELS ? `Correct! You mastered Level ${L}! Level ${L + 1} is open: the problems get a little harder.` : "Correct! You mastered all 3 levels of this skill! Keep practicing or pick another skill.");
     app.querySelectorAll("#levels button").forEach(b => { const k = +b.dataset.l; b.disabled = !unlocked(P, k); b.textContent = `Level ${k}${P.lv[k].mastered ? " ✓" : unlocked(P, k) ? "" : " 🔒"}`; }); }
   $("#next").textContent = newly && L < LEVELS ? `Start Level ${L + 1}` : "Next problem";
-  $("#next").style.display = "inline-block"; $("#next").focus({preventScroll:true});
+  $("#next").style.display = "inline-block"; { const mine = cur, go = () => { const b = $("#next"); if (cur !== mine || !b) return; b.focus({preventScroll:true}); if (mine.walked) b.scrollIntoView({block:"nearest", behavior:calmMotion() ? "auto" : "smooth"}); };   // after a walk-through, wait for the card, then show the answer and this button
+    if (mine.hold) setTimeout(go, mine.hold - 250); else go(); }
   send({ts:new Date().toISOString(), ixl:user.ixl, ini:user.ini, lesson:cur.skill.lesson.split(" ")[0], skill:cur.skill.title + " · L" + L, firstTry, walked:cur.walked,
     missed:[...cur.missed].map(i => cur.skill.subs[i]).join("; "), streak:p.streak, bars:p.bars.join("/"), mastered:p.mastered, seconds:Math.round((Date.now() - cur.t0) / 1000)});
 }

@@ -1,8 +1,60 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PVA Math Tutors</title>
-<link rel="stylesheet" href="tutor/engine.css"><style>main{max-width:760px;margin:0 auto;padding:28px 16px}h1{font-size:30px;margin-bottom:6px}p{color:var(--soft);margin:0 0 20px}.card{display:block;font-size:18px;background:#fff;border:2.5px solid var(--ink);border-radius:var(--wob);padding:14px 20px;margin:14px 0;color:inherit;text-decoration:none;box-shadow:4px 5px 0 #D5CBEF}.card:hover{background:#FBF8FF;box-shadow:4px 5px 0 var(--gold-soft)}.card b{display:block;font-size:14px;color:#8A5B00}</style></head>
-<body><main><h1>PVA Math Tutors</h1><p>Practice that walks you through each step when you get stuck. Sign in with your IXL number and two initials.</p>
-<a class="card" href="alg1-u5/"><b>Algebra 1 · CT Ch 1</b>Patterns and Sequences (Lessons 1.1–1.4)</a>
-<a class="card" href="alg1-u6/"><b>Algebra 1 · CT Ch 3</b>Solving Linear Equations (Lessons 3.3–3.8)</a>
-<h2>Algebra 1 videos</h2><p>Have your notes page and a pencil ready. Pause any time you need to.</p>
-<a class="card" href="alg1-u6/l3-4-p1/"><b>Lesson 3.4 · Part 1 · 8:24</b>Write the Equation</a>
-<a class="card" href="alg1-u6/l3-4-p2/"><b>Lesson 3.4 · Part 2 · 8:19</b>Work Backward</a></main></body></html>
+<link rel="stylesheet" href="tutor/engine.css"><style>
+/* Colored pencil look, to match the Algebra videos. Art: home/, drawn by make_home_art.py */
+html{background:#F4DDB0}body{background:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:#F7E9CB url(home/bg.webp) center bottom/cover no-repeat}
+main{max-width:760px;margin:0 auto;padding:14px 16px 16px}section{margin-bottom:14px}
+.head{display:flex;align-items:center;gap:16px}.head div{flex:1;min-width:0}.head img{width:118px;flex:none}
+h1{font-size:34px;margin:0 0 4px;text-shadow:2.5px 2.5px 0 rgba(232,92,60,.55)}
+p{color:#4A4458;margin:0}
+h2{font-size:22px;margin:0}.lab{display:inline-block;background:rgba(255,253,244,.86);border-radius:12px;padding:5px 14px 7px;margin:2px 0 0 -14px}
+.drop{position:relative;margin:12px 0 16px;background:#FFFDF4 url(home/paper.webp)}
+.drop::before,.drop::after{content:"";position:absolute;pointer-events:none}
+.drop::before{inset:-1px;border:3px solid var(--ink);border-radius:5px;filter:url(#rough)}
+.drop::after{z-index:-1;inset:8px -9px -9px 8px;background:repeating-linear-gradient(45deg,rgba(74,47,143,.5) 0 2px,transparent 2px 9px)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:16px;padding:9px 18px;font-size:19px}
+summary::-webkit-details-marker{display:none}summary:hover{background:rgba(255,216,102,.28)}
+summary>img{flex:none;width:92px;height:52px;object-fit:contain}
+summary>span{flex:1;min-width:0}summary b,.go b{display:block;font-size:14px;color:#8A5B00}
+summary::after{content:"";flex:none;width:12px;height:12px;margin:-6px 6px 0 0;border:solid var(--accent);border-width:0 3.5px 3.5px 0;border-radius:2px;transform:rotate(45deg)}
+.drop[open]>summary::after{margin-top:6px;transform:rotate(225deg)}
+.count{font-style:normal}.nw{white-space:nowrap}
+.in{position:relative;padding:4px 18px 16px}
+#videos .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.go{display:flex;align-items:center;gap:14px;font-size:18px;color:inherit;text-decoration:none;background:#fff;border:2px solid #8F7FC0;border-radius:var(--wob);padding:8px 14px}
+.go img{width:58px;height:50px;object-fit:contain;flex:none}
+.go:hover{border-color:var(--accent);background:#FFF3C4}
+.in .btn{display:inline-block;text-decoration:none;margin:0 0 10px;background:var(--accent) repeating-linear-gradient(118deg,rgba(255,255,255,.13) 0 1.5px,transparent 1.5px 6px)}
+.in ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:24px}
+.in li{padding:6px 0;border-top:2px solid #D9CFF0}.in li span{display:block;font-size:14px;line-height:1.3;color:var(--soft)}
+@media(max-width:480px){.head{gap:10px}.head img{width:74px}h1{font-size:27px;white-space:nowrap}summary{gap:12px;padding:9px 14px;font-size:18px}summary>img{width:70px}}
+</style></head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-3%" y="-10%" width="106%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<main><div class="head"><div><h1>PVA Math Tutors</h1><p>Practice that walks you through each step when you get stuck. Sign in with your IXL number and two initials.</p></div><img src="home/unknown.webp" alt=""></div>
+<section>
+<details class="drop" name="home"><summary><img src="home/tiles.webp" alt=""><span><b>Algebra 1 · CT Ch 1</b>Patterns and Sequences <span class="nw">(Lessons 1.1–1.4)</span></span></summary><div class="in">
+<a class="btn" href="alg1-u5/">Open the tutor</a>
+<ul>
+<li><b>1.1</b> Designing a Patio<span>Find the next terms</span></li>
+<li><b>1.2</b> Lemonade, Anyone?<span>Find a far term · Powers and order of operations</span></li>
+<li><b>1.3</b> Dinner with the Stars<span>Write an expression · Evaluate an expression · Find the nᵗʰ term rule</span></li>
+<li><b>1.4</b> Working for the CIA<span>Handshakes</span></li>
+</ul></div></details>
+<details class="drop" name="home"><summary><img src="home/equation.webp" alt=""><span><b>Algebra 1 · CT Ch 3</b>Solving Linear Equations <span class="nw">(Lessons 3.3–3.8)</span></span></summary><div class="in">
+<a class="btn" href="alg1-u6/">Open the tutor</a>
+<ul>
+<li><b>3.3</b> Earning Sales Commissions<span>Percent questions · Salary plus commission</span></li>
+<li><b>3.4</b> Rent a Car from Go-Go Car Rentals<span>Rental cost · Compare two plans</span></li>
+<li><b>3.5</b> Plastic Containers<span>Stack height (c − 1)</span></li>
+<li><b>3.6</b> Brrr! It's Cold Out There!<span>Add and subtract integers · Multiply and divide integers · Fractions and decimals</span></li>
+<li><b>3.7</b> Shipwreck at the Bottom of the Sea<span>Plot and name points</span></li>
+<li><b>3.8</b> Engineering a Highway<span>Constant-rate equations</span></li>
+</ul></div></details></section>
+<section id="videos"><div class="lab"><h2>Algebra 1 videos</h2><p>Have your notes page and a pencil ready. Pause any time you need to.</p></div>
+<!-- One <details> per lesson. New part: add one <a class="go"> line inside its lesson, with a small picture from home/. The video count fills itself in. -->
+<details class="drop" name="home"><summary><img src="home/truck.webp" alt=""><span><b>Lesson 3.4<i class="count"></i></b>Rent a Car from Go-Go Car Rentals</span></summary><div class="in">
+<a class="go" href="alg1-u6/l3-4-p1/"><img src="home/pizza.webp" alt=""><span><b>Part 1 · 8:24</b>Write the Equation</span></a>
+<a class="go" href="alg1-u6/l3-4-p2/"><img src="home/bill.webp" alt=""><span><b>Part 2 · 8:19</b>Work Backward</span></a>
+</div></details></section></main>
+<script>document.querySelectorAll("#videos .drop").forEach(d=>{const n=d.querySelectorAll(".go").length;d.querySelector(".count").textContent=" · "+n+(n===1?" video":" videos")})</script>
+</body></html>

@@ -9,7 +9,7 @@
 </head>
 <body>
 <header><div class="inner top">
- <div><div class="eyebrow">Algebra 1 · Unit 5 · Cognitive Tutor Chapter 1</div><h1>Patterns and Sequences Tutor</h1></div>
+ <div><div class="eyebrow">Algebra 1 · CT Ch 1</div><h1>Patterns and Sequences Tutor</h1></div>
  <div class="who" id="who"></div>
 </div></header>
 <main><div class="inner" id="app"></div></main>
@@ -58,7 +58,7 @@ function nextArith(t, d){
     inputs:[{type:"num"}, {type:"num"}], check:v => near(v[0], a5) && near(v[1], a6), answer:`${a5}, ${a6}`,
     diag(v){ if (near(v[0], a5) && !near(v[1], a6)) return `Your first term is right. For the second, ${verb} ${D} again.`; if (near(v[0], shown[3] + 1)) return `It looks like you counted up by 1. Find how much the terms really change each time.`; if (!up && near(v[0], shown[3] + D)) return `These terms go down, so subtract ${D} each time.`; return ""; },
     steps:[
-     up ? {sub:0, p:`How much do you add to ${t[0]} to get ${t[1]}?`, type:"num", ans:D, hint:`Subtract: ${t[1]} − ${t[0]}.`, g2:`${t[0]} + ? = ${t[1]}. Count up from ${t[0]} to ${t[1]} on your fingers.`}
+     up ? {sub:0, p:`How much do you add to ${t[0]} to get ${t[1]}?`, type:"num", ans:D, hint:`Subtract: ${t[1]} − ${t[0]}.`, g2:`${t[0]} + ? = ${t[1]}. Count up from ${t[0]} to ${t[1]}.`}
         : {sub:0, p:`The terms go down. How much do you subtract from ${t[0]} to get ${t[1]}?`, type:"num", ans:D, hint:`Subtract: ${t[0]} − ${t[1]}.`, g2:`${t[1]} + ? = ${t[0]}. Count up from ${t[1]} to ${t[0]}.`},
      {sub:0, p:`Does it work every time? ${t[1]} ${op} ${D} = ?`, type:"num", ans:t[2], hint:`${up ? "Add" : "Subtract"} ${D} ${up ? "to" : "from"} ${t[1]}.`, show:`<div class="r">Yes: ${t[1]} ${op} ${D} = ${t[2]}. The rule is: start at ${t[0]}, ${verb} ${D}.</div>`},
      {sub:1, p:`The last term shown is ${t[3]}. ${t[3]} ${op} ${D} = ?`, type:"num", ans:a5, hint:`${up ? "Add" : "Subtract"} ${D} ${up ? "to" : "from"} ${t[3]}.`},
@@ -106,19 +106,19 @@ function opsProblem(L){
   const S = (sub, p, type, a, extra) => Object.assign({sub, p, type, ans:a}, extra || {});
   const G_POW = `PEMDAS: Parentheses, Exponents, Multiply and Divide, Add and Subtract. Do you see a small raised number (an exponent)? That part comes first.`;
   if (kind === "twoPow") { if (Math.random() < .5) { const b = ri(2, 6), pw = b * b, a = pw + ri(1, 20); ans = a - pw; text = `${a} − ${b}²`;
-      steps = [S(0, `What do you do first?`, "choice", `Find the power ${b}²`, {choices:shuffle([`Subtract ${a} − ${b}`, `Find the power ${b}²`]), hint:`Powers come before subtracting.`, g2:G_POW}),
+      steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Find the power ${b}²`, {choices:shuffle([`Subtract ${a} − ${b}`, `Find the power ${b}²`]), hint:`Powers come before subtracting.`, g2:G_POW}),
         S(1, `${b}² = ?`, "num", pw, {hint:`${b} · ${b}`, show:dorito([text, `${a} − ${pw}`])}),
         S(1, `${a} − ${pw} = ?`, "num", ans, {show:dorito([text, `${a} − ${pw}`, `${ans}`])})];
       diag = x => near(x, Math.pow(a - b, 2)) ? `The power belongs only to the ${b}. Find ${b}² first.` : near(x, a - 2 * b) ? `${b}² means ${b} · ${b}, not ${b} · 2.` : ""; }
     else { const c = ri(2, 3), d = ri(2, 6), e = ri(2, 6), pw = c * c * c, m = d * e; ans = pw + m; text = `${c}³ + ${d} · ${e}`;
-      steps = [S(0, `What do you do first?`, "choice", `Find the power ${c}³`, {choices:shuffle([`Add ${c} + ${d}`, `Multiply ${d} · ${e}`, `Find the power ${c}³`]), hint:`Powers come first.`, g2:G_POW}),
+      steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Find the power ${c}³`, {choices:shuffle([`Add ${c} + ${d}`, `Multiply ${d} · ${e}`, `Find the power ${c}³`]), hint:`Powers come first.`, g2:G_POW}),
         S(1, `${c}³ = ?`, "num", pw, {hint:`${c} · ${c} · ${c}`, show:dorito([text, `${pw} + ${d} · ${e}`])}),
         S(1, `${d} · ${e} = ?`, "num", m, {hint:`Multiply before you add.`, show:dorito([text, `${pw} + ${d} · ${e}`, `${pw} + ${m}`])}),
         S(1, `${pw} + ${m} = ?`, "num", ans, {show:dorito([text, `${pw} + ${d} · ${e}`, `${pw} + ${m}`, `${ans}`])})];
       diag = x => near(x, 3 * c + m) ? `${c}³ means ${c} · ${c} · ${c}, not ${c} · 3.` : near(x, (pw + d) * e) ? `Multiply ${d} · ${e} before you add.` : ""; } }
   if (kind === "grpPow") { const q = ri(2, 6), c = ri(2, 3), s = c === 2 ? ri(3, 9) : ri(6, 9), p = q * s, sq = s * s, cu = c * c * c; ans = sq - cu;
     text = `(${p} ÷ ${q})² − ${c}³`;
-    steps = [S(0, `What do you do first?`, "choice", `Divide inside the parentheses`, {choices:shuffle([`Divide inside the parentheses`, `Find the power ${q}²`, `Find the power ${c}³`]), hint:`Parentheses come first.`, g2:`P is the first letter of PEMDAS. Do what is inside the ( ) first.`}),
+    steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Divide inside the parentheses`, {choices:shuffle([`Divide inside the parentheses`, `Find the power ${q}²`, `Find the power ${c}³`]), hint:`Parentheses come first.`, g2:`P is the first letter of PEMDAS. Do what is inside the ( ) first.`}),
       S(1, `${p} ÷ ${q} = ?`, "num", s, {show:dorito([text, `${s}² − ${c}³`])}),
       S(0, `The ² is outside the parentheses, so it squares the whole answer. What is ${s}²?`, "num", sq, {hint:`${s} · ${s}`, show:dorito([text, `${s}² − ${c}³`, `${sq} − ${c}³`])}),
       S(1, `${c}³ = ?`, "num", cu, {hint:`${c} · ${c} · ${c}`, show:dorito([text, `${s}² − ${c}³`, `${sq} − ${c}³`, `${sq} − ${cu}`])}),
@@ -126,7 +126,7 @@ function opsProblem(L){
     diag = x => near(x, p / (q * q) - cu) ? `The ² squares the whole ( ): divide first, then square the answer.` : near(x, sq - 3 * c) ? `${c}³ means ${c} · ${c} · ${c}.` : near(x, 2 * s - cu) ? `${s}² means ${s} · ${s}, not ${s} · 2.` : ""; }
   if (kind === "addPow") { const a = ri(1, 12), b = ri(2, 6), c = ri(2, 4), k = c === 4 ? 2 : pick([2, 3]), pw = Math.pow(c, k), m = b * pw; ans = a + m;
     text = `${a} + ${b} · ${c}${sup(k)}`;
-    steps = [S(0, `What do you do first?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers come before multiplying and adding.`, g2:G_POW}),
+    steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers come before multiplying and adding.`, g2:G_POW}),
       S(1, `${c}${sup(k)} = ?`, "num", pw, {hint:`${c}${sup(k)} means ${Array(k).fill(c).join(" · ")}.`, show:dorito([text, `${a} + ${b} · ${pw}`])}),
       S(0, `What comes next?`, "choice", `Multiply ${b} · ${pw}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${pw}`]), hint:`Multiply before you add.`, g2:`In PEMDAS, which letter comes first: M (multiply) or A (add)?`}),
       S(1, `${b} · ${pw} = ?`, "num", m, {hint:`${b} groups of ${pw}.`, show:dorito([text, `${a} + ${b} · ${pw}`, `${a} + ${m}`])}),
@@ -136,7 +136,7 @@ function opsProblem(L){
     const tail = e ? ` − ${e}` : "";
     text = `(${a} + ${b}) · ${c}${sup(k)}${tail}`;
     const l2 = `${s} · ${c}${sup(k)}${tail}`, l3 = `${s} · ${pw}${tail}`;
-    steps = [S(0, `What do you do first?`, "choice", `Add inside the parentheses`, {choices:shuffle([`Add inside the parentheses`, `Find the power ${c}${sup(k)}`, `Multiply ${b} · ${c}`]), hint:`Parentheses come first.`, g2:`P is the first letter of PEMDAS. Do you see ( )? Do what is inside them first.`}),
+    steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Add inside the parentheses`, {choices:shuffle([`Add inside the parentheses`, `Find the power ${c}${sup(k)}`, `Multiply ${b} · ${c}`]), hint:`Parentheses come first.`, g2:`P is the first letter of PEMDAS. Do you see ( )? Do what is inside them first.`}),
       S(1, `${a} + ${b} = ?`, "num", s, {show:dorito([text, l2])}),
       S(0, `What comes next?`, "choice", `Find the power ${c}${sup(k)}`, {choices:shuffle([`Multiply ${s} · ${c}`, `Find the power ${c}${sup(k)}`]), hint:`Powers before multiplying.`, g2:`In PEMDAS, which comes first: E (exponents, the small raised number) or M (multiply)?`}),
       S(1, `${c}${sup(k)} = ?`, "num", pw, {hint:`${c} · ${c}`, show:dorito([text, l2, l3])}),
@@ -145,7 +145,7 @@ function opsProblem(L){
     diag = x => near(x, a + b * pw - e) ? `Do the parentheses first: ${a} + ${b} = ${s}.` : near(x, Math.pow(s * c, 2) - e) ? `The power belongs only to the ${c}.` : (e && near(x, s * (pw - e))) ? `Multiply ${s} · ${pw} before you subtract ${e}.` : ""; }
   if (kind === "mulPowSub") { const a = ri(2, 5), b = ri(2, 4), k = 2, pw = b * b, m = a * pw, c = ri(1, m - 1); ans = m - c;
     text = `${a} · ${b}${sup(k)} − ${c}`;
-    steps = [S(0, `What do you do first?`, "choice", `Find the power ${b}${sup(k)}`, {choices:shuffle([`Multiply ${a} · ${b}`, `Find the power ${b}${sup(k)}`, `Subtract ${b} − ${c}`]), hint:`Powers come first.`, g2:G_POW}),
+    steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Find the power ${b}${sup(k)}`, {choices:shuffle([`Multiply ${a} · ${b}`, `Find the power ${b}${sup(k)}`, `Subtract ${b} − ${c}`]), hint:`Powers come first.`, g2:G_POW}),
       S(1, `${b}${sup(k)} = ?`, "num", pw, {hint:`${b} · ${b}`, show:dorito([text, `${a} · ${pw} − ${c}`])}),
       S(1, `${a} · ${pw} = ?`, "num", m, {show:dorito([text, `${a} · ${pw} − ${c}`, `${m} − ${c}`])}),
       S(1, `${m} − ${c} = ?`, "num", ans, {show:dorito([text, `${a} · ${pw} − ${c}`, `${m} − ${c}`, `${ans}`])})];
@@ -158,13 +158,13 @@ function opsProblem(L){
     diag = x => near(x, d / (e * f)) ? `Multiply and divide go left to right, so divide first: ${d} ÷ ${e}.` : ""; }
   if (kind === "subMul") { const b = ri(2, 6), c = ri(2, 6), m = b * c, a = m + ri(2, 20); ans = a - m;
     text = `${a} − ${b} · ${c}`;
-    steps = [S(0, `What do you do first?`, "choice", `Multiply ${b} · ${c}`, {choices:shuffle([`Subtract ${a} − ${b}`, `Multiply ${b} · ${c}`]), hint:`Multiply before you subtract.`, g2:`In PEMDAS, which letter comes first: M (multiply) or S (subtract)?`}),
+    steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Multiply ${b} · ${c}`, {choices:shuffle([`Subtract ${a} − ${b}`, `Multiply ${b} · ${c}`]), hint:`Multiply before you subtract.`, g2:`In PEMDAS, which letter comes first: M (multiply) or S (subtract)?`}),
       S(1, `${b} · ${c} = ?`, "num", m, {show:dorito([text, `${a} − ${m}`])}),
       S(1, `${a} − ${m} = ?`, "num", ans, {show:dorito([text, `${a} − ${m}`, `${ans}`])})];
     diag = x => near(x, (a - b) * c) ? `You subtracted first. Multiply ${b} · ${c} first, then subtract.` : ""; }
   if (kind === "addMul") { const a = ri(2, 15), b = ri(2, 6), c = ri(2, 6), m = b * c; ans = a + m;
     text = `${a} + ${b} · ${c}`;
-    steps = [S(0, `What do you do first?`, "choice", `Multiply ${b} · ${c}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`]), hint:`Multiply before you add.`, g2:`In PEMDAS, which letter comes first: M (multiply) or A (add)?`}),
+    steps = [S(0, `Think PEMDAS. What comes first?`, "choice", `Multiply ${b} · ${c}`, {choices:shuffle([`Add ${a} + ${b}`, `Multiply ${b} · ${c}`]), hint:`Multiply before you add.`, g2:`In PEMDAS, which letter comes first: M (multiply) or A (add)?`}),
       S(1, `${b} · ${c} = ?`, "num", m, {show:dorito([text, `${a} + ${m}`])}),
       S(1, `${a} + ${m} = ?`, "num", ans, {show:dorito([text, `${a} + ${m}`, `${ans}`])})];
     diag = x => near(x, (a + b) * c) ? `You added first. Multiply ${b} · ${c} first, then add.` : ""; }
@@ -176,14 +176,14 @@ const SUB = (k) => String(k).split("").map(c => "₀₁₂₃₄₅₆₇₈₉"
 const chain = (b, k) => { const out = []; let x = b; for (let i = 2; i < k; i++) { out.push(`${x} · ${b} = ${x * b}`); x *= b; } return out.join(", "); };
 // book 1.2: "Write each power as a product" (2⁵, 4², 6⁵) and "Write each product as a power" (3(3), 5(5)(5)(5))
 function powProblem(kind){
-  const b = pick([2, 2, 3, 4, 5, 6, 10]), k = b === 2 ? ri(3, 5) : b === 3 ? ri(2, 4) : ri(2, 3), prod = Array(k).fill(b).join(" · "), val = Math.pow(b, k), pw = `${b}${sup(k)}`;
-  if (kind === "powWrite") { const good = pw, choices = shuffle([...new Set([good, `${k}${sup(b)}`, String(b * k)])]);
+  const b = pick([2, 2, 3, 4, 5, 6, 10]), k = b === 2 ? ri(3, 5) : b === 3 ? ri(2, 4) : ri(2, 3), prod = Array(k).fill(b).join(" · "), val = Math.pow(b, k), pw = `${b}${sup(k)}`, twin = Math.pow(k, b) === val, badP = twin ? `${b}${sup(k + 1)}` : `${k}${sup(b)}`, badM = twin ? Array(k + 1).fill(b).join(" · ") : Array(b).fill(k).join(" · ");   // 2⁴ and 4² are both 16, so neither can be the wrong choice
+  if (kind === "powWrite") { const good = pw, choices = shuffle([...new Set([good, badP, String(b * k)])]);
     return {html:`<div class="qtext">Write the product as a power.</div><div class="expr">${prod}</div>`, inputs:[{type:"choice", choices}], check:v => v[0] === good, answer:good,
-      diag:v => v[0] === `${k}${sup(b)}` ? `The base is the number being multiplied (${b}). The exponent counts how many times (${k}).` : v[0] === String(b * k) ? `${prod} multiplies ${b} by itself ${k} times; it is not ${b} · ${k}.` : "",
+      diag:v => v[0] === badP ? `The base is the number being multiplied (${b}). The exponent counts how many times (${k}).` : v[0] === String(b * k) ? `${prod} multiplies ${b} by itself ${k} times; it is not ${b} · ${k}.` : "",
       steps:[{sub:0, p:`Which number is repeated? This is the <b>base</b>.`, type:"num", ans:b, hint:`Look at the factors: they are all the same number.`, g2:`Every factor in ${prod} is the same number. What is it?`},
         {sub:0, p:`How many times is ${b} written? This is the <b>exponent</b>.`, type:"num", ans:k, hint:`Count the ${b}s.`, g2:`Point to each ${b} in ${prod} and count: 1, 2, … How many?`},
-        {sub:1, p:`So ${prod} as a power is:`, type:"choice", ans:good, choices:shuffle([...new Set([good, `${k}${sup(b)}`, String(b * k)])]), hint:`Base ${b}, small raised exponent ${k}.`, g2:`The big number is the base, ${b}. The small raised number is the exponent, ${k}. Which choice?`, show:`<div class="r">${prod} = ${pw} = ${val}</div>`}]}; }
-  const choices = shuffle([...new Set([prod, `${b} · ${k}`, Array(b).fill(k).join(" · ")])]);
+        {sub:1, p:`So ${prod} as a power is:`, type:"choice", ans:good, choices:shuffle([...new Set([good, badP, String(b * k)])]), hint:`Base ${b}, small raised exponent ${k}.`, g2:`The big number is the base, ${b}. The small raised number is the exponent, ${k}. Which choice?`, show:`<div class="r">${prod} = ${pw} = ${val}</div>`}]}; }
+  const choices = shuffle([...new Set([prod, `${b} · ${k}`, badM])]);
   return {html:`<div class="qtext">Write the power as a product, then find its value.</div><div class="expr">${pw}</div>`, inputs:[{type:"num"}], check:v => near(v[0], val), answer:fmt(val),
     diag:v => near(v[0], b * k) ? `${pw} means ${prod}, not ${b} · ${k}.` : near(v[0], Math.pow(k, b)) ? `The base is ${b} and the exponent is ${k}: ${prod}.` : "",
     steps:[{sub:0, p:`${pw} as a product is:`, type:"choice", ans:prod, choices, hint:`The base ${b} is multiplied by itself ${k} times.`, g2:`The small ${k} tells how many ${b}s to write. Which choice has ${k} of them?`},
@@ -202,14 +202,14 @@ const WRITE_CTX = {
   {intro:"A taxi takes you across town.", fixedWord:"pickup fee", item:"mile", items:"miles", rates:[1.25, 1.5, 2.5]},
   {intro:"A copy shop makes flyers for a club.", fixedWord:"setup fee", item:"flyer", items:"flyers", rates:[0.25, 0.5, 0.75]}]};
 function writeProblem(L){
-  const c = pick(L === 1 ? WRITE_CTX.whole : L === 2 ? WRITE_CTX.cents : WRITE_CTX.whole.concat(WRITE_CTX.cents)), m = pick(c.rates), b = pick([5, 10, 12, 15, 20, 25, 30, 40, 50].filter(x => x !== m));
+  const c = pick(L === 1 ? WRITE_CTX.whole : L === 2 ? WRITE_CTX.cents : WRITE_CTX.whole.concat(WRITE_CTX.cents)), m = pick(c.rates), b = pick((c.item === "mile" ? [3, 4, 5, 6] : [5, 10, 12, 15, 20, 25, 30, 40, 50]).filter(x => x !== m));
   const good = linText(m, b), swap = linText(b, m), sum = fmt(m + b) + "n";
   const sentence = L === 3 ? `It costs ${money(m)} for each ${c.item}, plus a one-time ${money(b)} ${c.fixedWord.replace("one-time ", "")}.` : `There is a ${money(b)} ${c.fixedWord}, plus ${money(m)} for each ${c.item}.`;
   return {html:`<div class="qtext">${c.intro} ${sentence}<br>Write an expression for the total cost for <b>n</b> ${c.items}.</div>`,
     inputs:[{type:"expr", w:"wide", ph:"for example 3n + 10"}], check:v => sameLinear(v[0], m, b), answer:good,
     diag(v){ const s = v[0]; if (sameLinear(s, b, m)) return `You switched them. The ${money(m)} goes with n because it is paid for each ${c.item}; the ${money(b)} is paid once.`; if (sameLinear(s, m, 0)) return `You left out the one-time ${money(b)} ${c.fixedWord}.`; if (sameLinear(s, m + b, 0)) return `Only the ${money(m)} is paid for each ${c.item}. The ${money(b)} is added once.`; if (!/[a-z]/i.test(s)) return `Your answer needs the variable n, the number of ${c.items}.`; return ""; },
     steps:[
-     {sub:0, p:`What is the beginning amount, paid only once? This is <b>b</b>.`, type:"num", ans:b, hint:`Look for the ${c.fixedWord}.`, g2:`Two dollar amounts are in the problem: ${money(b)} and ${money(m)}. Which one do you pay only once, even if you buy 100 ${c.items}?`, show:boxes(["y", "total cost"], ["m", "?"], ["n", c.items], ["b", money(b)])},
+     {sub:0, p:`What is the beginning amount, paid only once? This is <b>b</b>.`, type:"num", ans:b, hint:`Look for the ${c.fixedWord}.`, g2:`Two dollar amounts are in the problem: ${money(b)} and ${money(m)}. Which one do you pay only once, no matter how many ${c.items} there are?`, show:boxes(["y", "total cost"], ["m", "?"], ["n", c.items], ["b", money(b)])},
      {sub:0, p:`What is the rate of change, the cost for each ${c.item}? This is <b>m</b>, the coefficient.`, type:"num", ans:m, hint:`Look for "for each ${c.item}".`, g2:`If you add one more ${c.item}, how much more do you pay? That amount is m.`, show:boxes(["y", "total cost"], ["m", money(m)], ["n", c.items], ["b", money(b)])},
      {sub:1, p:`Put it together like y = m · n + b. Which expression is right?`, type:"choice", ans:good, choices:shuffle([good, swap, sum]), hint:`The rate (${fmt(m)}) goes with n; the beginning amount (${b}) is added.`, g2:`Find the choice where ${fmt(m)} is right next to n (that means ${fmt(m)} · n) and ${b} is added on by itself.`}]};
 }
@@ -225,7 +225,7 @@ function writeDown(){
     diag(v){ const s = v[0]; if (sameLinear(s, m, b)) return `The amount goes down with each ${c.item}, so subtract: ${b} − ${fmt(m)}n.`; if (sameLinear(s, m, -b)) return `Start with the ${money(b)} and take away ${money(m)} for each ${c.item}.`; if (sameLinear(s, -b, m)) return `You switched them. ${money(b)} is the start; ${money(m)} is taken for each ${c.item}.`; if (!/[a-z]/i.test(s)) return `Your answer needs the variable n, the number of ${c.items}.`; return ""; },
     steps:[
      {sub:0, p:`What is the beginning amount? This is <b>b</b>.`, type:"num", ans:b, hint:`What does it start with?`, g2:`Two dollar amounts are in the problem: ${money(b)} and ${money(m)}. Which one is there before any ${c.items}?`, show:boxes(["y", c.what], ["m", "?"], ["n", c.items], ["b", money(b)])},
-     {sub:0, p:`How much does it change for each ${c.item}?`, type:"num", ans:m, hint:`Look for "each ${c.item}".`, g2:`After one ${c.item}, how many dollars are gone?`},
+     {sub:0, p:`How much does it change for each ${c.item}?`, type:"num", ans:m, soft:v => near(v, -m) ? `Right size! The amount goes down. Type just how many dollars, without the − sign.` : "", hint:`Look for "each ${c.item}".`, g2:`After one ${c.item}, how many dollars are gone?`},
      {sub:1, p:`With each ${c.item}, does the amount go up or down?`, type:"choice", ans:"down", choices:["up", "down"], hint:`Money is used up.`, g2:`After a ${c.item}, is there more money or less money?`, show:boxes(["y", c.what], ["m", "−" + money(m)], ["n", c.items], ["b", money(b)])},
      {sub:1, p:`So the expression is:`, type:"choice", ans:good, choices:shuffle([good, wrong1, wrong2]), hint:`Start with ${b} and take away ${fmt(m)} for each ${c.item}.`, g2:`Find the choice that starts with ${b} and then subtracts ${fmt(m)}n.`}]};
 }
@@ -234,26 +234,26 @@ function evalProblem(L){
   const v = pick(["n", "d", "c", "m", "b"]), kind = L === 1 ? pick(["lin", "lin", "nth"]) : L === 2 ? pick(["linSub", "minus", "div", "nth"]) : pick(["par", "pow", "coefPow", "nthSq"]);
   let text, ans, steps, diag;
   // book 1.3: use the nth term to find terms (aₙ = 4n − 3, aₙ = 3n² + 1) and evaluate 3x²
-  if (kind === "nth") { const d = ri(2, 9), k = L === 1 ? ri(2, 8) : ri(5, 12), c = L === 1 ? ri(1, 9) : pick([-1, 1]) * ri(1, Math.min(9, d * k - 1)), prod = d * k; ans = prod + c;
+  if (kind === "nth") { const d = ri(2, 9), k = L === 1 ? ri(d === 2 ? 3 : 2, 8) : ri(5, 12), c = L === 1 ? ri(1, 9) : pick([-1, 1]) * ri(1, Math.min(9, d * k - 1)), prod = d * k; ans = prod + c;
     const op = c > 0 ? "+" : "−", C = Math.abs(c), rule = `aₙ = ${d}n ${op} ${C}`;
     steps = [{sub:0, p:`The ${nth(k)} term means n = ${k}. Put ${k} in for n:`, type:"choice", ans:`${d} · ${k} ${op} ${C}`, choices:shuffle([`${d} · ${k} ${op} ${C}`, `${d}${k} ${op} ${C}`, `${d} + ${k} ${op} ${C}`]), hint:`${d}n means ${d} · n.`, g2:`A number right next to n means multiply. Which choice has a times dot (·) between ${d} and ${k}?`, show:dorito([`${d} · ${k} ${op} ${C}`])},
       {sub:1, p:`Multiply first: ${d} · ${k} = ?`, type:"num", ans:prod, show:dorito([`${d} · ${k} ${op} ${C}`, `${prod} ${op} ${C}`])},
       {sub:1, p:`${prod} ${op} ${C} = ?`, type:"num", ans:ans, show:dorito([`${d} · ${k} ${op} ${C}`, `${prod} ${op} ${C}`, `${ans}`])}];
     return {html:`<div class="qtext">A sequence has the nᵗʰ term <b>${rule}</b>.<br>What is the <b>${nth(k)} term</b>, a${SUB(k)}?</div>`, inputs:[{type:"num"}], check:x => near(x[0], ans), answer:fmt(ans),
       diag:x => near(x[0], d + k + c) ? `${d}n means ${d} · n: multiply ${d} · ${k}.` : near(x[0], d * (k + c)) ? `Multiply ${d} · ${k} first, then ${c > 0 ? "add" : "subtract"} ${C}.` : near(x[0], d * k - c) ? `Check the sign: the rule says ${op} ${C}.` : "", steps}; }
-  if (kind === "nthSq") { const m = ri(2, 4), k = ri(2, 6), c = ri(1, 9), sq = k * k, prod = m * sq; ans = prod + c; const rule = `aₙ = ${m}n² + ${c}`;
-    steps = [{sub:0, p:`The ${nth(k)} term means n = ${k}. Which is right?`, type:"choice", ans:`${m} · ${k}² + ${c}`, choices:shuffle([`${m} · ${k}² + ${c}`, `(${m} · ${k})² + ${c}`, `${m} · ${k} · 2 + ${c}`]), hint:`The ² belongs only to n.`, g2:`In ${m}n², only n is squared. Which choice squares only ${k}?`, show:dorito([`${m} · ${k}² + ${c}`])},
+  if (kind === "nthSq") { const m = ri(2, 4), k = ri(3, 6), c = ri(1, 9), sq = k * k, prod = m * sq; ans = prod + c; const rule = `aₙ = ${m}n² + ${c}`;
+    steps = [{sub:0, p:`The ${nth(k)} term means n = ${k}. Which is right?`, type:"choice", ans:`${m} · ${k}² + ${c}`, choices:shuffle([`${m} · ${k}² + ${c}`, `(${m} · ${k})² + ${c}`, `${m} · ${k} · 2 + ${c}`]), hint:`The ² belongs only to n.`, g2:`In ${m}n², only n is squared. Which choice has the ² right after ${k}, with no parentheses?`, show:dorito([`${m} · ${k}² + ${c}`])},
       {sub:1, p:`Powers first: ${k}² = ?`, type:"num", ans:sq, hint:`${k} · ${k}`, show:dorito([`${m} · ${k}² + ${c}`, `${m} · ${sq} + ${c}`])},
       {sub:1, p:`${m} · ${sq} = ?`, type:"num", ans:prod, show:dorito([`${m} · ${k}² + ${c}`, `${m} · ${sq} + ${c}`, `${prod} + ${c}`])},
       {sub:1, p:`${prod} + ${c} = ?`, type:"num", ans:ans, show:dorito([`${m} · ${k}² + ${c}`, `${m} · ${sq} + ${c}`, `${prod} + ${c}`, `${ans}`])}];
     return {html:`<div class="qtext">A sequence has the nᵗʰ term <b>${rule}</b>.<br>What is the <b>${nth(k)} term</b>, a${SUB(k)}?</div>`, inputs:[{type:"num"}], check:x => near(x[0], ans), answer:fmt(ans),
       diag:x => near(x[0], m * m * sq + c) ? `Only n is squared, not ${m}n. Find ${k}² first, then multiply by ${m}.` : near(x[0], m * k * 2 + c) ? `n² means ${k} · ${k}, not ${k} · 2.` : "", steps}; }
-  if (kind === "coefPow") { const m = ri(2, 5), val = ri(2, 7), sq = val * val; ans = m * sq; text = `${m}${v}²`;
-    steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · ${val}²`, choices:shuffle([`${m} · ${val}²`, `(${m} · ${val})²`, `${m} · ${val} · 2`]), hint:`The ² belongs only to ${v}.`, g2:`In ${m}${v}², only ${v} is squared. Which choice squares only ${val}?`, show:dorito([`${m} · ${val}²`])},
+  if (kind === "coefPow") { const m = ri(2, 5), val = ri(3, 7), sq = val * val; ans = m * sq; text = `${m}${v}²`;
+    steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · ${val}²`, choices:shuffle([`${m} · ${val}²`, `(${m} · ${val})²`, `${m} · ${val} · 2`]), hint:`The ² belongs only to ${v}.`, g2:`In ${m}${v}², only ${v} is squared. Which choice has the ² right after ${val}, with no parentheses?`, show:dorito([`${m} · ${val}²`])},
       {sub:1, p:`Powers first: ${val}² = ?`, type:"num", ans:sq, hint:`${val} · ${val}`, show:dorito([`${m} · ${val}²`, `${m} · ${sq}`])},
       {sub:1, p:`${m} · ${sq} = ?`, type:"num", ans:ans, show:dorito([`${m} · ${val}²`, `${m} · ${sq}`, `${ans}`])}];
     return wrapEval(text, v, val, ans, steps, x => near(x, m * m * sq) ? `Only ${v} is squared. Find ${val}² first, then multiply by ${m}.` : near(x, m * val * 2) ? `${v}² means ${val} · ${val}, not ${val} · 2.` : ""); }
-  if (kind === "lin" || kind === "linSub") { const m = L === 1 ? ri(2, 6) : pick([3, 4, 5, 6, 7, 8, 9]), val = L === 1 ? ri(2, 10) : ri(3, 12), prod = m * val, b = kind === "linSub" ? ri(1, prod - 1) : ri(1, 20), sub = kind === "linSub";
+  if (kind === "lin" || kind === "linSub") { const m = L === 1 ? ri(2, 6) : pick([3, 4, 5, 6, 7, 8, 9]), val = L === 1 ? ri(m === 2 ? 3 : 2, 10) : ri(3, 12), prod = m * val, b = kind === "linSub" ? ri(1, prod - 1) : ri(1, 20), sub = kind === "linSub";
     ans = sub ? prod - b : prod + b; const op = sub ? "−" : "+";
     text = `${m}${v} ${op} ${b}`;
     steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · ${val} ${op} ${b}`, choices:shuffle([`${m} · ${val} ${op} ${b}`, `${m}${val} ${op} ${b}`, `${m} + ${val} ${op} ${b}`]), hint:`${m}${v} means ${m} · ${v}.`, g2:`A number right next to a letter means multiply. Which choice has a times dot (·) between ${m} and ${val}?`, show:dorito([`${m} · ${val} ${op} ${b}`])},
@@ -270,12 +270,12 @@ function evalProblem(L){
     steps = [{sub:0, p:`Put ${val} in for ${v}. What do you get?`, type:"choice", ans:`${val} ÷ ${k}`, choices:shuffle([`${val} ÷ ${k}`, `${k} ÷ ${val}`, `${val} · ${k}`]), hint:`Swap ${v} for ${val} and keep the ÷ sign.`, g2:`In ${v} ÷ ${k}, the letter comes first and the sign is ÷. Which choice keeps both?`},
       {sub:1, p:`${val} ÷ ${k} = ?`, type:"num", ans:ans}];
     return wrapEval(text, v, val, ans, steps, x => near(x, val * k) ? `÷ means divide, not multiply.` : ""); }
-  if (kind === "par") { const m = ri(2, 6), val = ri(2, 10), b = ri(1, 9), s = val + b; ans = m * s; text = `${m}(${v} + ${b})`;
+  if (kind === "par") { let m, val, b; do { m = ri(2, 6); val = ri(2, 10); b = ri(1, 9); } while (parseFloat(`${m}${val}`) + b === m * (val + b)); const s = val + b; ans = m * s; text = `${m}(${v} + ${b})`;
     steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${m} · (${val} + ${b})`, choices:shuffle([`${m} · (${val} + ${b})`, `${m} · ${val} + ${b}`, `${m}${val} + ${b}`]), hint:`Keep the parentheses: ${m}(${v} + ${b}) means ${m} · (${v} + ${b}).`, g2:`A number right before ( ) means multiply everything inside. Which choice keeps the ( )?`, show:dorito([`${m} · (${val} + ${b})`])},
       {sub:1, p:`Parentheses first: ${val} + ${b} = ?`, type:"num", ans:s, show:dorito([`${m} · (${val} + ${b})`, `${m} · ${s}`])},
       {sub:1, p:`${m} · ${s} = ?`, type:"num", ans:ans, show:dorito([`${m} · (${val} + ${b})`, `${m} · ${s}`, `${ans}`])}];
     return wrapEval(text, v, val, ans, steps, x => near(x, m * val + b) ? `Do the parentheses first: ${val} + ${b}, then multiply by ${m}.` : ""); }
-  const val = ri(2, 9), b = ri(1, 20), pw = val * val; ans = pw + b; text = `${v}² + ${b}`;
+  const val = ri(3, 9), b = ri(1, 20), pw = val * val; ans = pw + b; text = `${v}² + ${b}`;
   steps = [{sub:0, p:`Put ${val} in for ${v}. Which is right?`, type:"choice", ans:`${val}² + ${b}`, choices:shuffle([`${val}² + ${b}`, `${val} · 2 + ${b}`, `${val}2 + ${b}`]), hint:`Keep the small 2: it is a power.`, g2:`${v}² means ${v} · ${v}. Which choice still has the small raised 2?`, show:dorito([`${val}² + ${b}`])},
     {sub:1, p:`${val}² = ?`, type:"num", ans:pw, hint:`${val} · ${val}`, show:dorito([`${val}² + ${b}`, `${pw} + ${b}`])},
     {sub:1, p:`${pw} + ${b} = ?`, type:"num", ans:ans, show:dorito([`${val}² + ${b}`, `${pw} + ${b}`, `${ans}`])}];

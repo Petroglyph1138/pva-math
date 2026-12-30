@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is It a Deal? Algebra 1, Lesson 3.4, Part 3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F4F5;color:#1F1A1C;font:17px/1.4 "Segoe UI",Inter,Roboto,Arial,sans-serif}
+main{margin:0 auto;padding:14px 16px;width:min(100%,calc((100vh - 150px)*16/9 + 32px));min-width:min(100%,320px)}
+.eye{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#9C1C47;font-weight:700}
+h1{margin:0 0 8px;font-size:26px;color:#9C1C47}
+.box{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+video{width:100%;height:100%;display:block}
+#go{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font:700 20px/1 inherit;font-family:inherit;color:#fff;background:#9C1C47;border:3px solid #fff;border-radius:999px;padding:14px 28px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);white-space:nowrap}
+#go:hover{background:#7d1538}
+#go:focus-visible{outline:4px solid #1C7ED6;outline-offset:2px}
+p{margin:8px 0 0;color:#5a4f54;font-size:15px}
+.cr{font-size:12.5px}
+@media (max-width:600px){#go{left:6%;transform:none;font-size:17px;padding:11px 20px}}
+</style>
+</head>
+<body>
+<main>
+<div class="eye">Algebra 1 · Lesson 3.4 · Part 3</div>
+<h1>Is It a Deal?</h1>
+<div class="box">
+<video id="v" preload="none" playsinline poster="ALG1_L3-4_P3_Is_It_a_Deal_poster.jpg" aria-label="Is It a Deal? A nine-minute colored pencil lesson. A truck company offers a special deal: $40 for the day with the first 100 miles free. You use a table and a graph to find how many miles make the deal worth it.">
+<source src="ALG1_L3-4_P3_Is_It_a_Deal.mp4" type="video/mp4">
+<track kind="captions" src="ALG1_L3-4_P3_Is_It_a_Deal.vtt" srclang="en" label="English" default>
+</video>
+<button id="go" type="button">&#9654;&#xFE0E; Watch (8:42)</button>
+</div>
+<p>Have your notes page and a pencil ready. When the video says to pause, press pause and take all the time you need.</p>
+<p class="cr">Made by MAX (Claude) for Polaris Village Academy. Narration: an ElevenLabs voice. Piano: leberch (Pixabay).</p>
+</main>
+<script>
+const v = document.getElementById("v"), go = document.getElementById("go");
+go.onclick = () => { go.hidden = true; go.style.display = "none"; v.controls = true; v.play(); v.focus(); };
+</script>
+</body>
+</html>
